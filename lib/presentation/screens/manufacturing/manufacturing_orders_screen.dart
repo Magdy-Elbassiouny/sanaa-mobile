@@ -10,12 +10,16 @@ import '../../../domain/entities/manufacturing_order.dart';
 import '../../../domain/entities/work_order.dart';
 import '../../providers/manufacturing_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/furniflow_drawer.dart';
 
 class ManufacturingOrdersScreen extends StatefulWidget {
-  const ManufacturingOrdersScreen({super.key});
+  final bool showBackButton;
+
+  const ManufacturingOrdersScreen({super.key, this.showBackButton = true});
 
   @override
-  State<ManufacturingOrdersScreen> createState() => _ManufacturingOrdersScreenState();
+  State<ManufacturingOrdersScreen> createState() =>
+      _ManufacturingOrdersScreenState();
 }
 
 class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
@@ -35,30 +39,40 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
+      drawer: const FurniFlowDrawer(),
       appBar: FurniFlowAppBar(
         title: loc.text('in_production'),
-        showBackButton: true,
+        showBackButton: widget.showBackButton,
       ),
       body: provider.isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+            )
           : provider.manufacturingOrders.isEmpty
-              ? Center(child: Text(loc.text('no_data')))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: provider.manufacturingOrders.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 16),
-                  itemBuilder: (context, index) {
-                    final mo = provider.manufacturingOrders[index];
-                    return _buildMoCard(
-                      context,
-                      mo: mo,
-                      isDark: isDark,
-                      isArabic: isArabic,
-                      loc: loc,
-                    );
-                  },
-                ),
+          ? Center(child: Text(loc.text('no_data')))
+          : ListView.separated(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: widget.showBackButton ? 16 : 96,
+              ),
+              itemCount: provider.manufacturingOrders.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemBuilder: (context, index) {
+                final mo = provider.manufacturingOrders[index];
+                return _buildMoCard(
+                  context,
+                  mo: mo,
+                  isDark: isDark,
+                  isArabic: isArabic,
+                  loc: loc,
+                );
+              },
+            ),
     );
   }
 
@@ -103,13 +117,18 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                        color: isDark
+                            ? AppColors.woodLight
+                            : AppColors.woodPrimary,
                       ),
                     ),
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.statusInProgress.withAlpha(30),
                     borderRadius: BorderRadius.circular(AppDimensions.radiusXs),
@@ -136,7 +155,9 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -144,14 +165,18 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                   "${loc.text('quantity')}: ${mo.quantity} | ${loc.text('due_date')}: ${Formatters.date(mo.targetDate, isArabic: isArabic)}",
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
                   ),
                 ),
                 const Divider(height: 20),
 
                 // 6 Work Centers Routing
                 Text(
-                  isArabic ? 'مراحل خط الإنتاج (Work Centers Routing):' : 'Routing Steps:',
+                  isArabic
+                      ? 'مراحل خط الإنتاج (Work Centers Routing):'
+                      : 'Routing Steps:',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -193,7 +218,9 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
         stepColor = AppColors.statusRework;
         break;
       case WorkOrderStatus.pending:
-        stepColor = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+        stepColor = isDark
+            ? AppColors.darkTextSecondary
+            : AppColors.lightTextSecondary;
         break;
     }
 
@@ -204,7 +231,9 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
         color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
         borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
         border: Border.all(
-          color: wo.status == WorkOrderStatus.inProgress ? stepColor : Colors.transparent,
+          color: wo.status == WorkOrderStatus.inProgress
+              ? stepColor
+              : Colors.transparent,
         ),
       ),
       child: Row(
@@ -231,7 +260,9 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
                   ),
                 ),
                 if (wo.assignedArtisan != null)
@@ -239,7 +270,9 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                     wo.assignedArtisan!,
                     style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
               ],
@@ -268,7 +301,11 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
     );
   }
 
-  void _showAdvanceStepDialog(BuildContext context, WorkOrder wo, bool isArabic) {
+  void _showAdvanceStepDialog(
+    BuildContext context,
+    WorkOrder wo,
+    bool isArabic,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -277,18 +314,22 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isArabic ? 'تحديث حالة مرحلة التشغيل:' : 'Update Step Status:'),
+            Text(
+              isArabic ? 'تحديث حالة مرحلة التشغيل:' : 'Update Step Status:',
+            ),
             const SizedBox(height: 12),
             ...WorkOrderStatus.values.map((st) {
               return ListTile(
                 title: Text(st.localized(isArabic)),
-                trailing: wo.status == st ? const Icon(Icons.check, color: AppColors.woodPrimary) : null,
+                trailing: wo.status == st
+                    ? const Icon(Icons.check, color: AppColors.woodPrimary)
+                    : null,
                 onTap: () {
                   context.read<ManufacturingProvider>().advanceWorkOrder(
-                        wo.id,
-                        st,
-                        wo.plannedHours,
-                      );
+                    wo.id,
+                    st,
+                    wo.plannedHours,
+                  );
                   Navigator.of(ctx).pop();
                 },
               );

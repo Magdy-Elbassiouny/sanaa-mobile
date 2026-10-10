@@ -7,7 +7,9 @@ enum UserRole {
   String localized(bool isArabic) {
     switch (this) {
       case UserRole.factoryManager:
-        return isArabic ? 'المدير التنفيذي (صلاحية كاملة)' : 'Factory Manager (Full Access)';
+        return isArabic
+            ? 'المدير التنفيذي (صلاحية كاملة)'
+            : 'Factory Manager (Full Access)';
       case UserRole.productionSupervisor:
         return isArabic ? 'مشرف الإنتاج والخطوط' : 'Production Supervisor';
       case UserRole.warehouseKeeper:
@@ -22,7 +24,8 @@ enum UserRole {
   }
 
   bool get canViewManufacturing {
-    return this == UserRole.factoryManager || this == UserRole.productionSupervisor;
+    return this == UserRole.factoryManager ||
+        this == UserRole.productionSupervisor;
   }
 
   bool get canViewInventory {
@@ -33,6 +36,31 @@ enum UserRole {
 
   bool get canViewOrders {
     return true; // All internal factory roles can query general order statuses
+  }
+
+  bool get canViewQualityControl {
+    return this == UserRole.factoryManager ||
+        this == UserRole.productionSupervisor ||
+        this == UserRole.warehouseKeeper;
+  }
+
+  bool get canViewCustomersCrm {
+    return this == UserRole.factoryManager || this == UserRole.accountant;
+  }
+
+  bool get canViewPurchasing {
+    return this == UserRole.factoryManager ||
+        this == UserRole.warehouseKeeper ||
+        this == UserRole.accountant;
+  }
+
+  bool get canViewTasksApprovals {
+    return this == UserRole.factoryManager ||
+        this == UserRole.productionSupervisor;
+  }
+
+  bool get canManageUsers {
+    return this == UserRole.factoryManager;
   }
 
   static UserRole fromString(String val) {

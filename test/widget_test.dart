@@ -13,6 +13,9 @@ import 'package:furniflow_ai/presentation/providers/inventory_provider.dart';
 import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart';
 import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
 import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
+import 'package:furniflow_ai/presentation/providers/user_role_provider.dart';
+
+import 'helpers/dashboard_test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,44 +41,47 @@ void main() {
     repository = FurniFlowRepositoryImpl(appDatabase: appDb);
   });
 
-  testWidgets('FurniFlow AI Factory Dashboard renders with approved metrics and UI elements',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider(create: (_) => LocaleProvider()),
-          ChangeNotifierProvider(
-            create: (_) => FactoryDashboardProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => SalesOrdersProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => ManufacturingProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => InventoryProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => QualityProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => CostingProvider(repository: repository),
-          ),
-          ChangeNotifierProvider(
-            create: (_) => AiAssistantProvider(repository: repository),
-          ),
-        ],
-        child: const FurniFlowApp(),
-      ),
-    );
+  testWidgets(
+    'FurniFlow AI Factory Dashboard renders with approved metrics and UI elements',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => ThemeProvider()),
+            ChangeNotifierProvider(create: (_) => LocaleProvider()),
+            ChangeNotifierProvider(create: (_) => UserRoleProvider()),
+            ChangeNotifierProvider(
+              create: (_) => FactoryDashboardProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => SalesOrdersProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => ManufacturingProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => InventoryProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => QualityProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => CostingProvider(repository: repository),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => AiAssistantProvider(repository: repository),
+            ),
+          ],
+          child: const FurniFlowApp(),
+        ),
+      );
 
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await waitForDashboardLoad(tester);
 
-    // Verify Factory Dashboard metrics rendered
-    expect(find.text('34'), findsOneWidget); // In Production
-    expect(find.text('128'), findsOneWidget); // Total Orders
-  });
+      // Verify Factory Dashboard metrics rendered from the seeded database
+      expect(find.text('34'), findsOneWidget); // In Production
+      expect(find.text('128'), findsOneWidget); // Total Orders
+    },
+  );
 }

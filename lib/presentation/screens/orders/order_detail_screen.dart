@@ -32,7 +32,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _loadOrder() async {
     final provider = context.read<SalesOrdersProvider>();
-    final matches = provider.filteredOrders.where((o) => o.id == widget.orderId);
+    final matches = provider.filteredOrders.where(
+      (o) => o.id == widget.orderId,
+    );
     if (matches.isNotEmpty) {
       setState(() {
         _order = matches.first;
@@ -40,7 +42,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       });
     } else {
       await provider.loadOrders();
-      final freshMatches = provider.filteredOrders.where((o) => o.id == widget.orderId);
+      final freshMatches = provider.filteredOrders.where(
+        (o) => o.id == widget.orderId,
+      );
       setState(() {
         _order = freshMatches.isNotEmpty ? freshMatches.first : null;
         _isLoading = false;
@@ -56,14 +60,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     if (_isLoading) {
       return Scaffold(
-        appBar: FurniFlowAppBar(title: loc.text('order_id'), showBackButton: true),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary)),
+        appBar: FurniFlowAppBar(
+          title: loc.text('order_id'),
+          showBackButton: true,
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.woodPrimary),
+        ),
       );
     }
 
     if (_order == null) {
       return Scaffold(
-        appBar: FurniFlowAppBar(title: loc.text('order_id'), showBackButton: true),
+        appBar: FurniFlowAppBar(
+          title: loc.text('order_id'),
+          showBackButton: true,
+        ),
         body: Center(child: Text(loc.text('no_data'))),
       );
     }
@@ -71,11 +83,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final order = _order!;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      appBar: FurniFlowAppBar(
-        title: order.orderNumber,
-        showBackButton: true,
-      ),
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
+      appBar: FurniFlowAppBar(title: order.orderNumber, showBackButton: true),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -113,12 +124,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   PopupMenuButton<OrderStatus>(
                     tooltip: loc.text('filter_status'),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                          color: isDark
+                              ? AppColors.woodLight
+                              : AppColors.woodPrimary,
                         ),
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusSm,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -127,22 +145,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                              color: isDark
+                                  ? AppColors.woodLight
+                                  : AppColors.woodPrimary,
                             ),
                           ),
                           const SizedBox(width: 4),
                           Icon(
                             Icons.arrow_drop_down,
                             size: 18,
-                            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
                           ),
                         ],
                       ),
                     ),
                     onSelected: (newStatus) async {
-                      await context
-                          .read<SalesOrdersProvider>()
-                          .updateStatus(order.id, newStatus);
+                      await context.read<SalesOrdersProvider>().updateStatus(
+                        order.id,
+                        newStatus,
+                      );
                       await _loadOrder();
                     },
                     itemBuilder: (ctx) => OrderStatus.values.map((s) {
@@ -169,7 +192,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -209,7 +234,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           height: 32,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.woodPillDark : AppColors.woodPillLight,
+                            color: isDark
+                                ? AppColors.woodPillDark
+                                : AppColors.woodPillLight,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -217,7 +244,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
-                              color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                              color: isDark
+                                  ? AppColors.woodLight
+                                  : AppColors.woodPrimary,
                             ),
                           ),
                         ),
@@ -227,7 +256,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                item.product?.localizedName(isArabic) ?? 'الصنف المطلوب',
+                                item.product?.localizedName(isArabic) ??
+                                    'الصنف المطلوب',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
@@ -251,7 +281,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ),
                         Text(
-                          Formatters.currency(item.subtotal, isArabic: isArabic),
+                          Formatters.currency(
+                            item.subtotal,
+                            isArabic: isArabic,
+                          ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -276,21 +309,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   _priceRow(
                     label: loc.text('total_price'),
-                    value: Formatters.currency(order.totalAmount, isArabic: isArabic),
+                    value: Formatters.currency(
+                      order.totalAmount,
+                      isArabic: isArabic,
+                    ),
                     isDark: isDark,
                     isBold: true,
                   ),
                   const Divider(height: 16),
                   _priceRow(
                     label: loc.text('advance_paid'),
-                    value: Formatters.currency(order.advancePayment, isArabic: isArabic),
+                    value: Formatters.currency(
+                      order.advancePayment,
+                      isArabic: isArabic,
+                    ),
                     isDark: isDark,
                     color: AppColors.statusCompleted,
                   ),
                   const SizedBox(height: 6),
                   _priceRow(
                     label: loc.text('remaining_balance'),
-                    value: Formatters.currency(order.remainingBalance, isArabic: isArabic),
+                    value: Formatters.currency(
+                      order.remainingBalance,
+                      isArabic: isArabic,
+                    ),
                     isDark: isDark,
                     color: AppColors.statusPending,
                   ),
@@ -337,10 +379,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                       ),
                       Text(
-                        Formatters.date(order.promisedDeliveryDate, isArabic: isArabic),
+                        Formatters.date(
+                          order.promisedDeliveryDate,
+                          isArabic: isArabic,
+                        ),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                          color: isDark
+                              ? AppColors.woodLight
+                              : AppColors.woodPrimary,
                         ),
                       ),
                     ],
@@ -402,7 +449,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
         ),
         Text(
@@ -410,7 +459,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: color ?? (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+            color:
+                color ??
+                (isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary),
           ),
         ),
       ],

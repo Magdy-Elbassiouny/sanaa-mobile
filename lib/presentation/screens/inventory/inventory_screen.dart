@@ -10,9 +10,12 @@ import '../../../domain/entities/raw_material.dart';
 import '../../../domain/entities/stock_move.dart';
 import '../../providers/inventory_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/furniflow_drawer.dart';
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key});
+  final bool showBackButton;
+
+  const InventoryScreen({super.key, this.showBackButton = true});
 
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
@@ -35,30 +38,40 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
+      drawer: const FurniFlowDrawer(),
       appBar: FurniFlowAppBar(
         title: loc.text('inventory_status'),
-        showBackButton: true,
+        showBackButton: widget.showBackButton,
       ),
       body: provider.isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+            )
           : provider.materials.isEmpty
-              ? Center(child: Text(loc.text('no_data')))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: provider.materials.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final mat = provider.materials[index];
-                    return _buildMaterialCard(
-                      context,
-                      material: mat,
-                      isDark: isDark,
-                      isArabic: isArabic,
-                      loc: loc,
-                    );
-                  },
-                ),
+          ? Center(child: Text(loc.text('no_data')))
+          : ListView.separated(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: widget.showBackButton ? 16 : 96,
+              ),
+              itemCount: provider.materials.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final mat = provider.materials[index];
+                return _buildMaterialCard(
+                  context,
+                  material: mat,
+                  isDark: isDark,
+                  isArabic: isArabic,
+                  loc: loc,
+                );
+              },
+            ),
     );
   }
 
@@ -77,7 +90,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         border: Border.all(
-          color: isLowStock ? AppColors.statusPending : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          color: isLowStock
+              ? AppColors.statusPending
+              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           width: isLowStock ? 1.5 : 1.0,
         ),
       ),
@@ -97,7 +112,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ),
               if (isLowStock)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.statusPending.withAlpha(20),
                     borderRadius: BorderRadius.circular(4),
@@ -119,7 +137,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 10),
@@ -133,7 +153,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     loc.text('stock_level'),
                     style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
                   Text(
@@ -141,7 +163,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isLowStock ? AppColors.statusPending : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+                      color: isLowStock
+                          ? AppColors.statusPending
+                          : (isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.lightTextPrimary),
                     ),
                   ),
                 ],
@@ -153,15 +179,22 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     loc.text('cost_per_unit'),
                     style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
                   Text(
-                    Formatters.currency(material.averageCost, isArabic: isArabic),
+                    Formatters.currency(
+                      material.averageCost,
+                      isArabic: isArabic,
+                    ),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                     ),
                   ),
                 ],
@@ -169,7 +202,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
               IconButton.outlined(
                 tooltip: loc.text('adjust_stock'),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                onPressed: () => _showAdjustStockDialog(context, material, isArabic, loc),
+                onPressed: () =>
+                    _showAdjustStockDialog(context, material, isArabic, loc),
               ),
             ],
           ),
@@ -197,7 +231,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
             children: [
               DropdownButtonFormField<StockMoveType>(
                 initialValue: selectedType,
-                decoration: InputDecoration(labelText: isArabic ? 'نوع الحركة' : 'Move Type'),
+                decoration: InputDecoration(
+                  labelText: isArabic ? 'نوع الحركة' : 'Move Type',
+                ),
                 items: StockMoveType.values.map((t) {
                   return DropdownMenuItem(
                     value: t,
@@ -228,12 +264,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 final qty = double.tryParse(qtyController.text.trim()) ?? 0.0;
                 if (qty > 0) {
                   await context.read<InventoryProvider>().adjustStock(
-                        materialId: mat.id,
-                        moveType: selectedType,
-                        quantity: qty,
-                        costPerUnit: mat.averageCost,
-                        recordedBy: 'أمين مخزن دمياط',
-                      );
+                    materialId: mat.id,
+                    moveType: selectedType,
+                    quantity: qty,
+                    costPerUnit: mat.averageCost,
+                    recordedBy: 'أمين مخزن دمياط',
+                  );
                   if (ctx.mounted) Navigator.of(ctx).pop();
                 }
               },

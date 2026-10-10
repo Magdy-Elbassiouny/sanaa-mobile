@@ -15,7 +15,9 @@ class LocaleProvider extends ChangeNotifier {
   }
 
   void toggleLocale() {
-    _locale = _locale.languageCode == 'ar' ? const Locale('en') : const Locale('ar');
+    _locale = _locale.languageCode == 'ar'
+        ? const Locale('en')
+        : const Locale('ar');
     notifyListeners();
   }
 }

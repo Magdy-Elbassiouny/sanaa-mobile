@@ -19,7 +19,9 @@ class SettingsScreen extends StatelessWidget {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: loc.text('settings'),
         showBackButton: true,
@@ -33,7 +35,9 @@ class SettingsScreen extends StatelessWidget {
             children: [
               SwitchListTile(
                 title: Text(loc.text('switch_theme')),
-                subtitle: Text(isDark ? 'Dark Theme (Espresso)' : 'Light Theme (Parchment)'),
+                subtitle: Text(
+                  isDark ? 'Dark Theme (Espresso)' : 'Light Theme (Parchment)',
+                ),
                 value: isDark,
                 activeThumbColor: AppColors.woodLight,
                 onChanged: (_) => themeProvider.toggleTheme(),
@@ -41,14 +45,18 @@ class SettingsScreen extends StatelessWidget {
               const Divider(),
               ListTile(
                 title: Text(loc.text('language')),
-                subtitle: Text(isArabic ? loc.text('arabic') : loc.text('english')),
+                subtitle: Text(
+                  isArabic ? loc.text('arabic') : loc.text('english'),
+                ),
                 trailing: TextButton(
                   onPressed: () => localeProvider.toggleLocale(),
                   child: Text(
                     isArabic ? 'Switch to English' : 'التحويل للعربية',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                      color: isDark
+                          ? AppColors.woodLight
+                          : AppColors.woodPrimary,
                     ),
                   ),
                 ),
@@ -58,7 +66,9 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 16),
           _buildCard(
             isDark: isDark,
-            title: isArabic ? 'بيئة التشغيل وقاعدة البيانات' : 'System & Architecture',
+            title: isArabic
+                ? 'بيئة التشغيل وقاعدة البيانات'
+                : 'System & Architecture',
             children: [
               _infoTile(
                 isDark: isDark,
@@ -68,11 +78,15 @@ class SettingsScreen extends StatelessWidget {
               _infoTile(
                 isDark: isDark,
                 title: isArabic ? 'المجمع الصناعي' : 'Industrial Cluster',
-                value: isArabic ? 'دمياط (شطا) والمنصورة، مصر' : 'Damietta & Mansoura, Egypt',
+                value: isArabic
+                    ? 'دمياط (شطا) والمنصورة، مصر'
+                    : 'Damietta & Mansoura, Egypt',
               ),
               _infoTile(
                 isDark: isDark,
-                title: isArabic ? 'المعمارية البرمجية' : 'Software Architecture',
+                title: isArabic
+                    ? 'المعمارية البرمجية'
+                    : 'Software Architecture',
                 value: 'Clean Architecture (Core, Domain, Data, Presentation)',
               ),
               _infoTile(
@@ -133,7 +147,9 @@ class SettingsScreen extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 13,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
             ),
           ),
           Flexible(
@@ -143,7 +159,9 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
           ),

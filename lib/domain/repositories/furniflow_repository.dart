@@ -39,7 +39,11 @@ abstract class FurniFlowRepository {
   Future<List<ManufacturingOrder>> getManufacturingOrders();
   Future<ManufacturingOrder?> getManufacturingOrderById(String id);
   Future<List<WorkOrder>> getWorkOrdersForMo(String moId);
-  Future<void> updateWorkOrderStatus(String workOrderId, WorkOrderStatus status, double actualHours);
+  Future<void> updateWorkOrderStatus(
+    String workOrderId,
+    WorkOrderStatus status,
+    double actualHours,
+  );
   Future<void> updateMoStatus(String moId, MoStatus status);
 
   // Raw Materials & Warehouse

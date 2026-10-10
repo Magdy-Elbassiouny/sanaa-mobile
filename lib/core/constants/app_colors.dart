@@ -1,42 +1,53 @@
 import 'package:flutter/material.dart';
 
 /// FurniFlow AI Brand & Theming Color Tokens
-/// Faithfully designed to match the approved artisanal woodworking design language.
+/// Built on the approved six-step walnut palette. Legacy token names are kept
+/// so existing screens keep compiling, but their values now map onto the palette.
 class AppColors {
-  // Common Accents
-  static const Color woodPrimary = Color(0xFF6E4F3E);
-  static const Color woodDark = Color(0xFF2A201B);
-  static const Color woodLight = Color(0xFFDFCBB8);
-  static const Color woodPillLight = Color(0xFFF1E4D4);
-  static const Color woodPillDark = Color(0xFF4E3C32);
+  // Approved FurniFlow AI palette (darkest -> lightest)
+  static const Color walnut900 = Color(0xFF4A3A34);
+  static const Color walnut700 = Color(0xFF77574A);
+  static const Color walnut500 = Color(0xFFA8836C);
+  static const Color walnut300 = Color(0xFFD0AE92);
+  static const Color walnut200 = Color(0xFFEBD7BE);
+  static const Color walnut50 = Color(0xFFF9F2E4);
+  static const Color walnutSurfaceDark = Color(0xFF604940);
 
-  // Status & Priority Colors
-  static const Color statusPending = Color(0xFFD97706); // Amber
-  static const Color statusInProgress = Color(0xFF2563EB); // Royal Blue
-  static const Color statusCompleted = Color(0xFF059669); // Forest Emerald
-  static const Color statusRework = Color(0xFFDC2626); // Crimson Red
-  static const Color statusDelivered = Color(0xFF7C3AED); // Deep Purple
-  static const Color statusCancelled = Color(0xFF6B7280); // Cool Grey
+  // Common Accents
+  static const Color woodPrimary = walnut700;
+  static const Color woodDark = walnut900;
+  static const Color woodLight = walnut200;
+  static const Color woodPillLight = walnut200;
+  static const Color woodPillDark = walnut700;
+
+  // Status & Priority Colors (light-mode tones, AA on white and tinted fills).
+  // Dark-mode counterparts live in [FurniFlowSemanticColors].
+  static const Color statusPending = Color(0xFF8A5300); // Amber
+  static const Color statusInProgress = Color(0xFF2F5A7A); // Steel Blue
+  static const Color statusCompleted = Color(0xFF2E6B45); // Forest Green
+  static const Color statusRework = Color(0xFFB3261E); // Brick Red
+  static const Color statusDelivered = Color(0xFF5E4A85); // Plum
+  static const Color statusCancelled = Color(0xFF6B625C); // Warm Grey
 
   // Light Palette
-  static const Color lightBackground = Color(0xFFF7F2EB);
+  static const Color lightBackground = walnut50;
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightBorder = Color(0xFFE8E0D5);
-  static const Color lightTextPrimary = Color(0xFF231C18);
-  static const Color lightTextSecondary = Color(0xFF7B6E65);
-  static const Color lightTextMuted = Color(0xFFA1978F);
-  static const Color lightButtonBg = Color(0xFF6E4F3E);
+  static const Color lightBorder = walnut200;
+  static const Color lightTextPrimary = walnut900;
+  static const Color lightTextSecondary = walnut700;
+  static const Color lightTextMuted = Color(0xFF8C6D5B);
+  static const Color lightButtonBg = walnut700;
   static const Color lightButtonFg = Color(0xFFFFFFFF);
 
   // Dark Palette
-  static const Color darkBackground = Color(0xFF2A201B);
-  static const Color darkSurface = Color(0xFF3D2E26);
-  static const Color darkBorder = Color(0xFF4E3C32);
-  static const Color darkTextPrimary = Color(0xFFFAF6F0);
-  static const Color darkTextSecondary = Color(0xFFB8ABA0);
-  static const Color darkTextMuted = Color(0xFF7D726A);
-  static const Color darkButtonBg = Color(0xFFDFCBB8);
-  static const Color darkButtonFg = Color(0xFF2A201B);
+  static const Color darkBackground = walnut900;
+  static const Color darkSurface = walnutSurfaceDark;
+  static const Color darkBorder = walnut700;
+  static const Color darkTextPrimary = walnut50;
+  static const Color darkTextSecondary = Color(0xFFDEC4AA);
+  static const Color darkTextMuted = walnut300;
+  static const Color darkButtonBg = walnut200;
+  static const Color darkButtonFg = walnut900;
 
   // Work Centers Badge Accents
   static const Color centerCarpentry = Color(0xFFB45309);
@@ -45,4 +56,20 @@ class AppColors {
   static const Color centerPainting = Color(0xFF9333EA);
   static const Color centerUpholstery = Color(0xFFBE123C);
   static const Color centerAssembly = Color(0xFF0F766E);
+
+  // Approved Navigation Bar Palette Tokens (Light Mode)
+  static const Color navLightBackground = walnut50;
+  static const Color navLightSurface = Color(0xFFFFFFFF);
+  static const Color navLightIndicator = walnut200;
+  static const Color navLightActive = walnut900;
+  static const Color navLightInactive = walnut700;
+  static const Color navLightBorder = walnut300;
+
+  // Approved Navigation Bar Palette Tokens (Dark Mode)
+  static const Color navDarkBackground = walnut900;
+  static const Color navDarkSurface = walnutSurfaceDark;
+  static const Color navDarkIndicator = walnut700;
+  static const Color navDarkActive = walnut50;
+  static const Color navDarkInactive = walnut300;
+  static const Color navDarkBorder = walnut500;
 }

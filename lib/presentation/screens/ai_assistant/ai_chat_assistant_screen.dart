@@ -62,7 +62,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
     final suggestions = chatProvider.getSuggestedQuestions(isArabic);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: isArabic ? 'مساعد الأعمال الذكي' : 'AI Business Assistant',
         showBackButton: true,
@@ -89,15 +91,26 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
           Expanded(
             child: chatProvider.isLoading
                 ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.woodPrimary),
+                    child: CircularProgressIndicator(
+                      color: AppColors.woodPrimary,
+                    ),
                   )
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    itemCount: chatProvider.messages.length + (chatProvider.isThinking ? 1 : 0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    itemCount:
+                        chatProvider.messages.length +
+                        (chatProvider.isThinking ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index == chatProvider.messages.length && chatProvider.isThinking) {
-                        return _buildThinkingBubble(isDark: isDark, isArabic: isArabic);
+                      if (index == chatProvider.messages.length &&
+                          chatProvider.isThinking) {
+                        return _buildThinkingBubble(
+                          isDark: isDark,
+                          isArabic: isArabic,
+                        );
                       }
                       final msg = chatProvider.messages[index];
                       return _buildMessageItem(
@@ -178,7 +191,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                   isArabic ? 'صلاحية الدور الحالي:' : 'Active Demo Role:',
                   style: TextStyle(
                     fontSize: 10,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
                   ),
                 ),
                 Text(
@@ -186,7 +201,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
                   ),
                 ),
               ],
@@ -209,7 +226,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                      color: isDark
+                          ? AppColors.woodLight
+                          : AppColors.woodPrimary,
                     ),
                   ),
                   const SizedBox(width: 2),
@@ -250,14 +269,18 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.woodPillDark : AppColors.woodPillLight,
+                color: isDark
+                    ? AppColors.woodPillDark
+                    : AppColors.woodPillLight,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -278,13 +301,19 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(AppDimensions.radiusMd),
                   topRight: const Radius.circular(AppDimensions.radiusMd),
-                  bottomLeft: Radius.circular(isUser ? AppDimensions.radiusMd : 2),
-                  bottomRight: Radius.circular(isUser ? 2 : AppDimensions.radiusMd),
+                  bottomLeft: Radius.circular(
+                    isUser ? AppDimensions.radiusMd : 2,
+                  ),
+                  bottomRight: Radius.circular(
+                    isUser ? 2 : AppDimensions.radiusMd,
+                  ),
                 ),
                 border: isUser
                     ? null
                     : Border.all(
-                        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder,
                       ),
               ),
               child: Column(
@@ -297,7 +326,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                       height: 1.4,
                       color: isUser
                           ? (isDark ? AppColors.darkBackground : Colors.white)
-                          : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+                          : (isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.lightTextPrimary),
                     ),
                   ),
 
@@ -308,16 +339,23 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
-                      children: message.metadata!.statHighlights!.entries.map((entry) {
+                      children: message.metadata!.statHighlights!.entries.map((
+                        entry,
+                      ) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: isDark
                                 ? AppColors.darkBackground
                                 : AppColors.lightBackground,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                              color: isDark
+                                  ? AppColors.darkBorder
+                                  : AppColors.lightBorder,
                             ),
                           ),
                           child: Row(
@@ -337,7 +375,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                                  color: isDark
+                                      ? AppColors.woodLight
+                                      : AppColors.woodPrimary,
                                 ),
                               ),
                             ],
@@ -350,26 +390,36 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                   // Action Link Button
                   if (message.metadata?.actionType != null &&
                       message.metadata!.actionType != ChatActionType.none &&
-                      message.metadata!.localizedActionLabel(isArabic) != null) ...[
+                      message.metadata!.localizedActionLabel(isArabic) !=
+                          null) ...[
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         side: BorderSide(
-                          color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                          color: isDark
+                              ? AppColors.woodLight
+                              : AppColors.woodPrimary,
                         ),
                       ),
                       icon: Icon(
                         Icons.launch_rounded,
                         size: 14,
-                        color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                        color: isDark
+                            ? AppColors.woodLight
+                            : AppColors.woodPrimary,
                       ),
                       label: Text(
                         message.metadata!.localizedActionLabel(isArabic)!,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                          color: isDark
+                              ? AppColors.woodLight
+                              : AppColors.woodPrimary,
                         ),
                       ),
                       onPressed: () => _handleActionNavigation(
@@ -387,7 +437,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.woodLight.withAlpha(50) : AppColors.woodPrimary.withAlpha(20),
+                color: isDark
+                    ? AppColors.woodLight.withAlpha(50)
+                    : AppColors.woodPrimary.withAlpha(20),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -442,10 +494,14 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  isArabic ? 'جاري الاستعلام من قاعدة البيانات...' : 'Querying factory database...',
+                  isArabic
+                      ? 'جاري الاستعلام من قاعدة البيانات...'
+                      : 'Querying factory database...',
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
                   ),
                 ),
               ],
@@ -462,9 +518,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
   void _handleActionNavigation(BuildContext context, ChatActionType action) {
     switch (action) {
       case ChatActionType.viewOrders:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const OrdersListScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const OrdersListScreen()));
         break;
       case ChatActionType.viewManufacturing:
         Navigator.of(context).push(
@@ -472,19 +528,19 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
         );
         break;
       case ChatActionType.viewInventory:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const InventoryScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const InventoryScreen()));
         break;
       case ChatActionType.viewCosting:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CostAnalysisScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const CostAnalysisScreen()));
         break;
       case ChatActionType.viewQc:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const QualityChecksScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const QualityChecksScreen()));
         break;
       case ChatActionType.none:
         break;
@@ -518,7 +574,9 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
               q,
               style: TextStyle(
                 fontSize: 11,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
             onPressed: () => onSelect(q),
@@ -562,11 +620,16 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
                       ? 'اسأل المساعد عن الأوامر، الخامات، أو التكاليف...'
                       : 'Ask about orders, materials, or costs...',
                   hintStyle: const TextStyle(fontSize: 12),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                     borderSide: BorderSide(
-                      color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                      color: isDark
+                          ? AppColors.darkBorder
+                          : AppColors.lightBorder,
                     ),
                   ),
                 ),
@@ -575,8 +638,12 @@ class _AiChatAssistantScreenState extends State<AiChatAssistantScreen> {
             const SizedBox(width: 8),
             IconButton(
               style: IconButton.styleFrom(
-                backgroundColor: isDark ? AppColors.darkButtonBg : AppColors.lightButtonBg,
-                foregroundColor: isDark ? AppColors.darkButtonFg : AppColors.lightButtonFg,
+                backgroundColor: isDark
+                    ? AppColors.darkButtonBg
+                    : AppColors.lightButtonBg,
+                foregroundColor: isDark
+                    ? AppColors.darkButtonFg
+                    : AppColors.lightButtonFg,
               ),
               icon: const Icon(Icons.send_rounded, size: 18),
               onPressed: () {

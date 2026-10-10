@@ -24,7 +24,8 @@ class AppDatabase {
 
   Future<Database> _initDatabase() async {
     // Enable FFI on desktop platforms (Windows, Linux, macOS)
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
@@ -222,7 +223,8 @@ class AppDatabase {
       {
         'id': 'prod-001',
         'sku': 'FURN-BED-001',
-        'name_ar': 'غرفة نوم ماستر كلاسيك رويال (سرير + دولاب 6 ضلفة + 2 كومود + تسريحة)',
+        'name_ar':
+            'غرفة نوم ماستر كلاسيك رويال (سرير + دولاب 6 ضلفة + 2 كومود + تسريحة)',
         'name_en': 'Master Bedroom Royal Classic Set',
         'category': 'Bedrooms',
         'wood_type': 'خشب زان أحمر + قشرة أرو',
@@ -246,7 +248,8 @@ class AppDatabase {
       {
         'id': 'prod-003',
         'sku': 'FURN-SAL-003',
-        'name_ar': 'صالون مودرن دمياطي فاخر 5 قطع (كنبة ثلاثية + ثنائية + 2 فوتيه + ترابيزة)',
+        'name_ar':
+            'صالون مودرن دمياطي فاخر 5 قطع (كنبة ثلاثية + ثنائية + 2 فوتيه + ترابيزة)',
         'name_en': 'Luxury Modern Salon 5 Pieces Set',
         'category': 'Salons',
         'wood_type': 'شاسيه خشب زان مجفف',
@@ -384,7 +387,8 @@ class AppDatabase {
         'status': 'inProduction',
         'order_date': '2026-10-01T10:00:00',
         'promised_delivery_date': '2026-10-25T18:00:00',
-        'notes': 'أوردر غرفتين نوم ماستر كلاسيك لمعرض شطا بدمياط، دهان بني بندقي نصف لامع.',
+        'notes':
+            'أوردر غرفتين نوم ماستر كلاسيك لمعرض شطا بدمياط، دهان بني بندقي نصف لامع.',
       },
       {
         'id': 'so-1002',
@@ -396,7 +400,8 @@ class AppDatabase {
         'status': 'inProduction',
         'order_date': '2026-10-03T11:30:00',
         'promised_delivery_date': '2026-10-28T16:00:00',
-        'notes': '3 غرف سفرة نيوكلاسيك لفندق الجزيرة بالمنصورة مع شحن وتركيب بالموقع.',
+        'notes':
+            '3 غرف سفرة نيوكلاسيك لفندق الجزيرة بالمنصورة مع شحن وتركيب بالموقع.',
       },
       {
         'id': 'so-1003',
@@ -456,7 +461,8 @@ class AppDatabase {
       'product_id': 'prod-002',
       'quantity': 3,
       'unit_price': 72000.0,
-      'customization_notes': 'كراسي سفرة تنجيد جلد مقلوب زيتي ورخام كرارا طبيعي',
+      'customization_notes':
+          'كراسي سفرة تنجيد جلد مقلوب زيتي ورخام كرارا طبيعي',
     });
 
     // Populate remaining to ensure:
@@ -482,7 +488,9 @@ class AppDatabase {
       batch.insert(DatabaseTables.tableOrderItems, {
         'id': 'item-inprod-$i',
         'order_id': id,
-        'product_id': i % 3 == 0 ? 'prod-003' : (i % 2 == 0 ? 'prod-002' : 'prod-001'),
+        'product_id': i % 3 == 0
+            ? 'prod-003'
+            : (i % 2 == 0 ? 'prod-002' : 'prod-001'),
         'quantity': 1,
         'unit_price': 55000.0 + (i * 1200),
         'customization_notes': 'مواصفات قياسية معتمدة',
@@ -499,7 +507,9 @@ class AppDatabase {
       batch.insert(DatabaseTables.tableSalesOrders, {
         'id': id,
         'order_number': 'SO-2026-$seq',
-        'customer_id': i % 4 == 0 ? 'cust-004' : (i % 3 == 0 ? 'cust-003' : 'cust-001'),
+        'customer_id': i % 4 == 0
+            ? 'cust-004'
+            : (i % 3 == 0 ? 'cust-003' : 'cust-001'),
         'total_amount': 60000.0 + (i * 800),
         'advance_payment': 60000.0 + (i * 800),
         'remaining_balance': 0.0,
@@ -537,7 +547,8 @@ class AppDatabase {
         'status': 'completed',
         'planned_hours': 36.0,
         'actual_hours': 35.5,
-        'notes': 'تم قص الشاسيهات وتجميع الهياكل بنجاح مع مطابقة زوايا النقر واللسان.',
+        'notes':
+            'تم قص الشاسيهات وتجميع الهياكل بنجاح مع مطابقة زوايا النقر واللسان.',
       },
       {
         'id': 'wo-002',
@@ -548,7 +559,8 @@ class AppDatabase {
         'status': 'completed',
         'planned_hours': 14.0,
         'actual_hours': 13.0,
-        'notes': 'تفريغ ونحت حلايا الأويمة والرسم الهندسي على ماكينة 5-Axis CNC.',
+        'notes':
+            'تفريغ ونحت حلايا الأويمة والرسم الهندسي على ماكينة 5-Axis CNC.',
       },
       {
         'id': 'wo-003',
@@ -570,7 +582,8 @@ class AppDatabase {
         'status': 'inProgress',
         'planned_hours': 40.0,
         'actual_hours': 28.0,
-        'notes': 'تطبيق أساس البولي يوريثان وتعتيق الأستر باللون البندقي الفاخر.',
+        'notes':
+            'تطبيق أساس البولي يوريثان وتعتيق الأستر باللون البندقي الفاخر.',
       },
       {
         'id': 'wo-005',
@@ -592,7 +605,8 @@ class AppDatabase {
         'status': 'pending',
         'planned_hours': 16.0,
         'actual_hours': 0.0,
-        'notes': 'تجميع الأدراج، مفصلات بلوم، والفحص النهائي قبل التغليف بالكرتون والفوم.',
+        'notes':
+            'تجميع الأدراج، مفصلات بلوم، والفحص النهائي قبل التغليف بالكرتون والفوم.',
       },
     ];
 
@@ -608,7 +622,8 @@ class AppDatabase {
       'inspector_name': 'م. طارق العشري (مهندس الجودة)',
       'result': 'passed',
       'defect_code': 'NONE',
-      'notes': 'مستوى استواء القشرة واللحامات مطابق تماماً لرسومات المكتب الفني.',
+      'notes':
+          'مستوى استواء القشرة واللحامات مطابق تماماً لرسومات المكتب الفني.',
       'timestamp': '2026-10-06T14:30:00',
     });
 
@@ -619,7 +634,8 @@ class AppDatabase {
         'mo_id': 'mo-001',
         'cost_category': 'rawMaterial',
         'amount': 54200.0,
-        'description': 'صرف أخشاب زان وألواح MDF وقشرة أرو حسب أمر الصرف رقم MO-889',
+        'description':
+            'صرف أخشاب زان وألواح MDF وقشرة أرو حسب أمر الصرف رقم MO-889',
         'timestamp': '2026-10-02T12:00:00',
       },
       {

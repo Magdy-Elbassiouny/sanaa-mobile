@@ -28,7 +28,9 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
       await mProvider.loadManufacturingOrders();
       if (!mounted) return;
       if (mProvider.manufacturingOrders.isNotEmpty) {
-        context.read<CostingProvider>().loadCostingForMo(mProvider.manufacturingOrders.first);
+        context.read<CostingProvider>().loadCostingForMo(
+          mProvider.manufacturingOrders.first,
+        );
       }
     });
   }
@@ -41,25 +43,37 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
     final isArabic = context.watch<LocaleProvider>().isArabic;
     final loc = AppLocalizations.of(context);
 
-    final currentMo = cProvider.selectedMo ??
-        (mProvider.manufacturingOrders.isNotEmpty ? mProvider.manufacturingOrders.first : null);
+    final currentMo =
+        cProvider.selectedMo ??
+        (mProvider.manufacturingOrders.isNotEmpty
+            ? mProvider.manufacturingOrders.first
+            : null);
 
     final estimated = currentMo?.estimatedCost ?? 0.0;
-    final actual = cProvider.totalActualCost > 0 ? cProvider.totalActualCost : (currentMo?.actualCost ?? 0.0);
+    final actual = cProvider.totalActualCost > 0
+        ? cProvider.totalActualCost
+        : (currentMo?.actualCost ?? 0.0);
     final variance = actual - estimated;
     final variancePercent = estimated > 0 ? (variance / estimated) * 100 : 0.0;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: loc.text('cost_variance'),
         showBackButton: true,
       ),
       floatingActionButton: currentMo != null
           ? FloatingActionButton(
-              backgroundColor: isDark ? AppColors.darkButtonBg : AppColors.lightButtonBg,
-              foregroundColor: isDark ? AppColors.darkButtonFg : AppColors.lightButtonFg,
-              onPressed: () => _showAddCostDialog(context, currentMo.id, isArabic, loc),
+              backgroundColor: isDark
+                  ? AppColors.darkButtonBg
+                  : AppColors.lightButtonBg,
+              foregroundColor: isDark
+                  ? AppColors.darkButtonFg
+                  : AppColors.lightButtonFg,
+              onPressed: () =>
+                  _showAddCostDialog(context, currentMo.id, isArabic, loc),
               child: const Icon(Icons.add),
             )
           : null,
@@ -73,17 +87,23 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
               DropdownButtonFormField<String>(
                 initialValue: currentMo?.id,
                 decoration: InputDecoration(
-                  labelText: isArabic ? 'اختر أمر التشغيل' : 'Select Manufacturing Order',
+                  labelText: isArabic
+                      ? 'اختر أمر التشغيل'
+                      : 'Select Manufacturing Order',
                 ),
                 items: mProvider.manufacturingOrders.map((mo) {
                   return DropdownMenuItem(
                     value: mo.id,
-                    child: Text("${mo.moNumber} (${mo.product?.localizedName(isArabic) ?? ''})"),
+                    child: Text(
+                      "${mo.moNumber} (${mo.product?.localizedName(isArabic) ?? ''})",
+                    ),
                   );
                 }).toList(),
                 onChanged: (id) {
                   if (id != null) {
-                    final mo = mProvider.manufacturingOrders.firstWhere((m) => m.id == id);
+                    final mo = mProvider.manufacturingOrders.firstWhere(
+                      (m) => m.id == id,
+                    );
                     cProvider.loadCostingForMo(mo);
                   }
                 },
@@ -104,11 +124,15 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isArabic ? 'مقارنة المقايسة بالتكلفة الفعلية (Estimated vs Actual)' : 'BOM Cost Comparison',
+                    isArabic
+                        ? 'مقارنة المقايسة بالتكلفة الفعلية (Estimated vs Actual)'
+                        : 'BOM Cost Comparison',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                      color: isDark
+                          ? AppColors.woodLight
+                          : AppColors.woodPrimary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -117,20 +141,28 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                     children: [
                       _statCol(
                         label: loc.text('estimated_cost'),
-                        value: Formatters.currency(estimated, isArabic: isArabic),
+                        value: Formatters.currency(
+                          estimated,
+                          isArabic: isArabic,
+                        ),
                         isDark: isDark,
                       ),
                       _statCol(
                         label: loc.text('actual_cost'),
                         value: Formatters.currency(actual, isArabic: isArabic),
                         isDark: isDark,
-                        color: variance > 0 ? AppColors.statusPending : AppColors.statusCompleted,
+                        color: variance > 0
+                            ? AppColors.statusPending
+                            : AppColors.statusCompleted,
                       ),
                       _statCol(
                         label: isArabic ? 'الانحراف' : 'Variance',
-                        value: "${variancePercent > 0 ? '+' : ''}${variancePercent.toStringAsFixed(1)}%",
+                        value:
+                            "${variancePercent > 0 ? '+' : ''}${variancePercent.toStringAsFixed(1)}%",
                         isDark: isDark,
-                        color: variance > 0 ? AppColors.statusRework : AppColors.statusCompleted,
+                        color: variance > 0
+                            ? AppColors.statusRework
+                            : AppColors.statusCompleted,
                       ),
                     ],
                   ),
@@ -141,17 +173,23 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
 
             // Cost Ledger Breakdown
             Text(
-              isArabic ? 'قيود التكلفة المسجلة (Cost Ledger Entries)' : 'Cost Ledger Entries',
+              isArabic
+                  ? 'قيود التكلفة المسجلة (Cost Ledger Entries)'
+                  : 'Cost Ledger Entries',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
             const SizedBox(height: 10),
 
             if (cProvider.isLoading)
-              const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
+              const Center(
+                child: CircularProgressIndicator(color: AppColors.woodPrimary),
+              )
             else if (cProvider.costEntries.isEmpty)
               Center(
                 child: Padding(
@@ -170,10 +208,16 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                   return Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+                      color: isDark
+                          ? AppColors.darkSurface
+                          : AppColors.lightSurface,
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusSm,
+                      ),
                       border: Border.all(
-                        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder,
                       ),
                     ),
                     child: Row(
@@ -188,7 +232,9 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                  color: isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.lightTextPrimary,
                                 ),
                               ),
                               if (entry.description != null)
@@ -196,7 +242,9 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                                   entry.description!,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
                                   ),
                                 ),
                             ],
@@ -207,7 +255,9 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
                           ),
                         ),
                       ],
@@ -234,7 +284,9 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
           label,
           style: TextStyle(
             fontSize: 11,
-            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
           ),
         ),
         const SizedBox(height: 4),
@@ -243,7 +295,11 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: color ?? (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+            color:
+                color ??
+                (isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary),
           ),
         ),
       ],
@@ -307,14 +363,15 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                final amt = double.tryParse(amountController.text.trim()) ?? 0.0;
+                final amt =
+                    double.tryParse(amountController.text.trim()) ?? 0.0;
                 if (amt > 0) {
                   await context.read<CostingProvider>().addCostEntry(
-                        moId: moId,
-                        category: category,
-                        amount: amt,
-                        description: descController.text.trim(),
-                      );
+                    moId: moId,
+                    category: category,
+                    amount: amt,
+                    description: descController.text.trim(),
+                  );
                   if (ctx.mounted) Navigator.of(ctx).pop();
                 }
               },

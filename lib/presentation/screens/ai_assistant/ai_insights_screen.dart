@@ -35,24 +35,32 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: loc.text('ai_insights'),
         showBackButton: true,
         actions: [
           IconButton(
-            tooltip: isArabic ? 'المساعد الذكي للأعمال' : 'AI Business Assistant',
+            tooltip: isArabic
+                ? 'المساعد الذكي للأعمال'
+                : 'AI Business Assistant',
             icon: const Icon(Icons.chat_bubble_outline_rounded),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+                MaterialPageRoute(
+                  builder: (_) => const AiChatAssistantScreen(),
+                ),
               );
             },
           ),
         ],
       ),
       body: provider.isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -62,10 +70,16 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.woodPillDark : AppColors.woodPillLight,
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                      color: isDark
+                          ? AppColors.woodPillDark
+                          : AppColors.woodPillLight,
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusMd,
+                      ),
                       border: Border.all(
-                        color: isDark ? AppColors.woodLight.withAlpha(60) : AppColors.woodPrimary.withAlpha(60),
+                        color: isDark
+                            ? AppColors.woodLight.withAlpha(60)
+                            : AppColors.woodPrimary.withAlpha(60),
                       ),
                     ),
                     child: Row(
@@ -73,13 +87,19 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurface : Colors.white,
-                            borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+                            color: isDark
+                                ? AppColors.darkSurface
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusSm,
+                            ),
                           ),
                           child: Icon(
                             Icons.auto_awesome_rounded,
                             size: 28,
-                            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -88,11 +108,15 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isArabic ? 'مساعد العمليات الذكي (FurniFlow AI Core)' : 'FurniFlow Industrial AI',
+                                isArabic
+                                    ? 'مساعد العمليات الذكي (FurniFlow AI Core)'
+                                    : 'FurniFlow Industrial AI',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                  color: isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.lightTextPrimary,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -102,15 +126,22 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                                     : 'Estimated Shop Floor Savings:',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
                                 ),
                               ),
                               Text(
-                                Formatters.currency(provider.totalPotentialSavingsEgp, isArabic: isArabic),
+                                Formatters.currency(
+                                  provider.totalPotentialSavingsEgp,
+                                  isArabic: isArabic,
+                                ),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                                  color: isDark
+                                      ? AppColors.woodLight
+                                      : AppColors.woodPrimary,
                                 ),
                               ),
                             ],
@@ -126,16 +157,25 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                     borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                     onTap: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const AiChatAssistantScreen(),
+                        ),
                       );
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: isDark ? AppColors.darkSurface : Colors.white,
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusMd,
+                        ),
                         border: Border.all(
-                          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : AppColors.lightBorder,
                         ),
                       ),
                       child: Row(
@@ -143,7 +183,9 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                           Icon(
                             Icons.chat_bubble_outline_rounded,
                             size: 22,
-                            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -151,11 +193,15 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  isArabic ? 'المساعد الذكي للأعمال (محادثة مباشرة)' : 'AI Business Assistant (Chat)',
+                                  isArabic
+                                      ? 'المساعد الذكي للأعمال (محادثة مباشرة)'
+                                      : 'AI Business Assistant (Chat)',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                    color: isDark
+                                        ? AppColors.darkTextPrimary
+                                        : AppColors.lightTextPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -165,15 +211,21 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                                       : 'Ask about delayed orders, low inventory & margins',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           Icon(
-                            isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                            isArabic
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
                           ),
                         ],
                       ),
@@ -182,11 +234,15 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                   const SizedBox(height: 20),
 
                   Text(
-                    isArabic ? 'التوصيات الفنية النشطة:' : 'Active Recommendations:',
+                    isArabic
+                        ? 'التوصيات الفنية النشطة:'
+                        : 'Active Recommendations:',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -265,14 +321,18 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                     Text(
                       insight.type.localized(isArabic),
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ],
@@ -301,20 +361,28 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+              color: isDark
+                  ? AppColors.darkBackground
+                  : AppColors.lightBackground,
               borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.tips_and_updates_rounded, size: 18, color: AppColors.statusPending),
+                const Icon(
+                  Icons.tips_and_updates_rounded,
+                  size: 18,
+                  color: AppColors.statusPending,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -322,7 +390,9 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
                 ),

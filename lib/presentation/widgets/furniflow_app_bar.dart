@@ -33,18 +33,22 @@ class FurniFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: showBackButton
-          ? IconButton(
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-              ),
+          // BackButton renders the platform-appropriate glyph (arrow on
+          // Android, chevron on iOS) and mirrors automatically in RTL.
+          ? BackButton(
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
               onPressed: () => Navigator.of(context).pop(),
             )
           : Builder(
               builder: (ctx) => IconButton(
+                tooltip: loc.text('open_menu'),
                 icon: Icon(
                   Icons.menu_rounded,
-                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
                 ),
                 onPressed: () => Scaffold.of(ctx).openDrawer(),
               ),
@@ -78,7 +82,9 @@ class FurniFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.1,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
                   ),
                 ),
                 Text(
@@ -88,7 +94,9 @@ class FurniFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
                   ),
                 ),
               ],
@@ -125,7 +133,9 @@ class FurniFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: loc.text('switch_theme'),
           icon: Icon(
             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
           onPressed: () => themeProvider.toggleTheme(),
         ),

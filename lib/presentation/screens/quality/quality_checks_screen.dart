@@ -34,35 +34,43 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: loc.text('quality_control'),
         showBackButton: true,
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: isDark ? AppColors.darkButtonBg : AppColors.lightButtonBg,
-        foregroundColor: isDark ? AppColors.darkButtonFg : AppColors.lightButtonFg,
+        backgroundColor: isDark
+            ? AppColors.darkButtonBg
+            : AppColors.lightButtonBg,
+        foregroundColor: isDark
+            ? AppColors.darkButtonFg
+            : AppColors.lightButtonFg,
         onPressed: () => _showAddQcDialog(context, isArabic, loc),
         child: const Icon(Icons.add),
       ),
       body: provider.isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+            )
           : provider.checks.isEmpty
-              ? Center(child: Text(loc.text('no_data')))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: provider.checks.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final check = provider.checks[index];
-                    return _buildQcCard(
-                      context,
-                      check: check,
-                      isDark: isDark,
-                      isArabic: isArabic,
-                    );
-                  },
-                ),
+          ? Center(child: Text(loc.text('no_data')))
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: provider.checks.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final check = provider.checks[index];
+                return _buildQcCard(
+                  context,
+                  check: check,
+                  isDark: isDark,
+                  isArabic: isArabic,
+                );
+              },
+            ),
     );
   }
 
@@ -105,11 +113,16 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: resColor.withAlpha(20),
                   borderRadius: BorderRadius.circular(AppDimensions.radiusXs),
@@ -131,7 +144,9 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
               check.notes!,
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
           ],
@@ -148,8 +163,14 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
     );
   }
 
-  void _showAddQcDialog(BuildContext context, bool isArabic, AppLocalizations loc) {
-    final inspectorController = TextEditingController(text: 'مهندس الجودة - ورش دمياط');
+  void _showAddQcDialog(
+    BuildContext context,
+    bool isArabic,
+    AppLocalizations loc,
+  ) {
+    final inspectorController = TextEditingController(
+      text: 'مهندس الجودة - ورش دمياط',
+    );
     final notesController = TextEditingController();
     QcResult result = QcResult.passed;
 
@@ -157,7 +178,9 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) => AlertDialog(
-          title: Text(isArabic ? 'تسجيل فحص جودة جديد' : 'New Quality Inspection'),
+          title: Text(
+            isArabic ? 'تسجيل فحص جودة جديد' : 'New Quality Inspection',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -187,7 +210,9 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
               TextField(
                 controller: notesController,
                 decoration: InputDecoration(
-                  labelText: isArabic ? 'ملاحظات الفحص / كود العيب' : 'Inspection Notes',
+                  labelText: isArabic
+                      ? 'ملاحظات الفحص / كود العيب'
+                      : 'Inspection Notes',
                 ),
               ),
             ],
@@ -200,11 +225,11 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
             ElevatedButton(
               onPressed: () async {
                 await context.read<QualityProvider>().recordCheck(
-                      moId: 'mo-001',
-                      inspectorName: inspectorController.text.trim(),
-                      result: result,
-                      notes: notesController.text.trim(),
-                    );
+                  moId: 'mo-001',
+                  inspectorName: inspectorController.text.trim(),
+                  result: result,
+                  notes: notesController.text.trim(),
+                );
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
               child: Text(loc.text('confirm')),

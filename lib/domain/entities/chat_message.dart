@@ -103,7 +103,8 @@ class ChatMessage {
       id: map['id'] as String,
       text: map['text'] as String,
       isUser: (map['is_user'] as int) == 1,
-      timestamp: DateTime.tryParse(map['timestamp'] as String) ?? DateTime.now(),
+      timestamp:
+          DateTime.tryParse(map['timestamp'] as String) ?? DateTime.now(),
       metadata: metaStr != null ? ChatActionMetadata.fromJson(metaStr) : null,
     );
   }

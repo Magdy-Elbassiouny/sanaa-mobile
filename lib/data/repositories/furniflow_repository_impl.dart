@@ -20,7 +20,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   final AppDatabase _appDatabase;
 
   FurniFlowRepositoryImpl({AppDatabase? appDatabase})
-      : _appDatabase = appDatabase ?? AppDatabase.instance;
+    : _appDatabase = appDatabase ?? AppDatabase.instance;
 
   Future<Database> get _db async => await _appDatabase.database;
 
@@ -30,7 +30,10 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<List<Customer>> getCustomers() async {
     final db = await _db;
-    final rows = await db.query(DatabaseTables.tableCustomers, orderBy: 'created_at DESC');
+    final rows = await db.query(
+      DatabaseTables.tableCustomers,
+      orderBy: 'created_at DESC',
+    );
     return rows.map(_mapRowToCustomer).toList();
   }
 
@@ -50,19 +53,15 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<void> saveCustomer(Customer customer) async {
     final db = await _db;
-    await db.insert(
-      DatabaseTables.tableCustomers,
-      {
-        'id': customer.id,
-        'name': customer.name,
-        'phone': customer.phone,
-        'city': customer.city,
-        'address': customer.address,
-        'customer_type': customer.customerType,
-        'created_at': customer.createdAt.toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert(DatabaseTables.tableCustomers, {
+      'id': customer.id,
+      'name': customer.name,
+      'phone': customer.phone,
+      'city': customer.city,
+      'address': customer.address,
+      'customer_type': customer.customerType,
+      'created_at': customer.createdAt.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Customer _mapRowToCustomer(Map<String, dynamic> row) {
@@ -73,7 +72,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       city: row['city'] as String,
       address: (row['address'] as String?) ?? '',
       customerType: row['customer_type'] as String,
-      createdAt: DateTime.tryParse(row['created_at'] as String) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(row['created_at'] as String) ?? DateTime.now(),
     );
   }
 
@@ -83,7 +83,10 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<List<Product>> getProducts() async {
     final db = await _db;
-    final rows = await db.query(DatabaseTables.tableProducts, orderBy: 'created_at ASC');
+    final rows = await db.query(
+      DatabaseTables.tableProducts,
+      orderBy: 'created_at ASC',
+    );
     return rows.map(_mapRowToProduct).toList();
   }
 
@@ -156,7 +159,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       dimensions: row['dimensions'] as String,
       basePrice: (row['base_price'] as num).toDouble(),
       imageUrl: row['image_url'] as String?,
-      createdAt: DateTime.tryParse(row['created_at'] as String) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(row['created_at'] as String) ?? DateTime.now(),
     );
   }
 
@@ -176,21 +180,25 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       final customer = await getCustomerById(row['customer_id'] as String);
       final items = await _getOrderItemsForOrder(row['id'] as String);
 
-      orders.add(SalesOrder(
-        id: row['id'] as String,
-        orderNumber: row['order_number'] as String,
-        customerId: row['customer_id'] as String,
-        totalAmount: (row['total_amount'] as num).toDouble(),
-        advancePayment: (row['advance_payment'] as num).toDouble(),
-        remainingBalance: (row['remaining_balance'] as num).toDouble(),
-        status: OrderStatus.fromString(row['status'] as String),
-        orderDate: DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
-        promisedDeliveryDate:
-            DateTime.tryParse(row['promised_delivery_date'] as String) ?? DateTime.now(),
-        notes: row['notes'] as String?,
-        customer: customer,
-        items: items,
-      ));
+      orders.add(
+        SalesOrder(
+          id: row['id'] as String,
+          orderNumber: row['order_number'] as String,
+          customerId: row['customer_id'] as String,
+          totalAmount: (row['total_amount'] as num).toDouble(),
+          advancePayment: (row['advance_payment'] as num).toDouble(),
+          remainingBalance: (row['remaining_balance'] as num).toDouble(),
+          status: OrderStatus.fromString(row['status'] as String),
+          orderDate:
+              DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
+          promisedDeliveryDate:
+              DateTime.tryParse(row['promised_delivery_date'] as String) ??
+              DateTime.now(),
+          notes: row['notes'] as String?,
+          customer: customer,
+          items: items,
+        ),
+      );
     }
     return orders;
   }
@@ -218,9 +226,11 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       advancePayment: (row['advance_payment'] as num).toDouble(),
       remainingBalance: (row['remaining_balance'] as num).toDouble(),
       status: OrderStatus.fromString(row['status'] as String),
-      orderDate: DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
+      orderDate:
+          DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
       promisedDeliveryDate:
-          DateTime.tryParse(row['promised_delivery_date'] as String) ?? DateTime.now(),
+          DateTime.tryParse(row['promised_delivery_date'] as String) ??
+          DateTime.now(),
       notes: row['notes'] as String?,
       customer: customer,
       items: items,
@@ -238,15 +248,17 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     final List<OrderItem> items = [];
     for (final row in rows) {
       final product = await getProductById(row['product_id'] as String);
-      items.add(OrderItem(
-        id: row['id'] as String,
-        orderId: row['order_id'] as String,
-        productId: row['product_id'] as String,
-        quantity: row['quantity'] as int,
-        unitPrice: (row['unit_price'] as num).toDouble(),
-        customizationNotes: row['customization_notes'] as String?,
-        product: product,
-      ));
+      items.add(
+        OrderItem(
+          id: row['id'] as String,
+          orderId: row['order_id'] as String,
+          productId: row['product_id'] as String,
+          quantity: row['quantity'] as int,
+          unitPrice: (row['unit_price'] as num).toDouble(),
+          customizationNotes: row['customization_notes'] as String?,
+          product: product,
+        ),
+      );
     }
     return items;
   }
@@ -266,7 +278,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     await saveCustomer(customer);
 
     // Generate Order Number
-    final countResult = await db.rawQuery('SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}');
+    final countResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}',
+    );
     final totalCount = (countResult.first['count'] as int? ?? 128) + 1;
     final orderId = IdGenerator.nextUuid();
     final orderNumber = IdGenerator.nextOrderNumber(totalCount);
@@ -372,24 +386,28 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       final product = await getProductById(row['product_id'] as String);
       final workOrders = await getWorkOrdersForMo(row['id'] as String);
 
-      mos.add(ManufacturingOrder(
-        id: row['id'] as String,
-        moNumber: row['mo_number'] as String,
-        salesOrderId: row['sales_order_id'] as String,
-        productId: row['product_id'] as String,
-        bomId: row['bom_id'] as String,
-        quantity: row['quantity'] as int,
-        status: MoStatus.fromString(row['status'] as String),
-        startDate: DateTime.tryParse(row['start_date'] as String) ?? DateTime.now(),
-        targetDate: DateTime.tryParse(row['target_date'] as String) ?? DateTime.now(),
-        actualCompletionDate: row['actual_completion_date'] != null
-            ? DateTime.tryParse(row['actual_completion_date'] as String)
-            : null,
-        estimatedCost: (row['estimated_cost'] as num).toDouble(),
-        actualCost: (row['actual_cost'] as num).toDouble(),
-        product: product,
-        workOrders: workOrders,
-      ));
+      mos.add(
+        ManufacturingOrder(
+          id: row['id'] as String,
+          moNumber: row['mo_number'] as String,
+          salesOrderId: row['sales_order_id'] as String,
+          productId: row['product_id'] as String,
+          bomId: row['bom_id'] as String,
+          quantity: row['quantity'] as int,
+          status: MoStatus.fromString(row['status'] as String),
+          startDate:
+              DateTime.tryParse(row['start_date'] as String) ?? DateTime.now(),
+          targetDate:
+              DateTime.tryParse(row['target_date'] as String) ?? DateTime.now(),
+          actualCompletionDate: row['actual_completion_date'] != null
+              ? DateTime.tryParse(row['actual_completion_date'] as String)
+              : null,
+          estimatedCost: (row['estimated_cost'] as num).toDouble(),
+          actualCost: (row['actual_cost'] as num).toDouble(),
+          product: product,
+          workOrders: workOrders,
+        ),
+      );
     }
     return mos;
   }
@@ -417,8 +435,10 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       bomId: row['bom_id'] as String,
       quantity: row['quantity'] as int,
       status: MoStatus.fromString(row['status'] as String),
-      startDate: DateTime.tryParse(row['start_date'] as String) ?? DateTime.now(),
-      targetDate: DateTime.tryParse(row['target_date'] as String) ?? DateTime.now(),
+      startDate:
+          DateTime.tryParse(row['start_date'] as String) ?? DateTime.now(),
+      targetDate:
+          DateTime.tryParse(row['target_date'] as String) ?? DateTime.now(),
       actualCompletionDate: row['actual_completion_date'] != null
           ? DateTime.tryParse(row['actual_completion_date'] as String)
           : null,
@@ -456,14 +476,14 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
 
   @override
   Future<void> updateWorkOrderStatus(
-      String workOrderId, WorkOrderStatus status, double actualHours) async {
+    String workOrderId,
+    WorkOrderStatus status,
+    double actualHours,
+  ) async {
     final db = await _db;
     await db.update(
       DatabaseTables.tableWorkOrders,
-      {
-        'status': status.name,
-        'actual_hours': actualHours,
-      },
+      {'status': status.name, 'actual_hours': actualHours},
       where: 'id = ?',
       whereArgs: [workOrderId],
     );
@@ -490,7 +510,10 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<List<RawMaterial>> getRawMaterials() async {
     final db = await _db;
-    final rows = await db.query(DatabaseTables.tableRawMaterials, orderBy: 'code ASC');
+    final rows = await db.query(
+      DatabaseTables.tableRawMaterials,
+      orderBy: 'code ASC',
+    );
     return rows.map((row) {
       return RawMaterial(
         id: row['id'] as String,
@@ -502,7 +525,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         currentStock: (row['current_stock'] as num).toDouble(),
         minThreshold: (row['min_threshold'] as num).toDouble(),
         averageCost: (row['average_cost'] as num).toDouble(),
-        updatedAt: DateTime.tryParse(row['updated_at'] as String) ?? DateTime.now(),
+        updatedAt:
+            DateTime.tryParse(row['updated_at'] as String) ?? DateTime.now(),
       );
     }).toList();
   }
@@ -552,7 +576,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         moveType: StockMoveType.fromString(row['move_type'] as String),
         quantity: (row['quantity'] as num).toDouble(),
         costPerUnit: (row['cost_per_unit'] as num).toDouble(),
-        timestamp: DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
+        timestamp:
+            DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
         recordedBy: row['recorded_by'] as String,
         materialName: row['material_name'] as String?,
       );
@@ -565,7 +590,10 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<List<QualityCheck>> getQualityChecks() async {
     final db = await _db;
-    final rows = await db.query(DatabaseTables.tableQualityChecks, orderBy: 'timestamp DESC');
+    final rows = await db.query(
+      DatabaseTables.tableQualityChecks,
+      orderBy: 'timestamp DESC',
+    );
     return rows.map((row) {
       return QualityCheck(
         id: row['id'] as String,
@@ -575,7 +603,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         result: QcResult.fromString(row['result'] as String),
         defectCode: row['defect_code'] as String?,
         notes: row['notes'] as String?,
-        timestamp: DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
+        timestamp:
+            DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
       );
     }).toList();
   }
@@ -615,7 +644,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         category: CostCategory.fromString(row['cost_category'] as String),
         amount: (row['amount'] as num).toDouble(),
         description: row['description'] as String?,
-        timestamp: DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
+        timestamp:
+            DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
       );
     }).toList();
   }
@@ -649,15 +679,20 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     final db = await _db;
 
     final totalOrdersResult = await db.rawQuery(
-        'SELECT COUNT(*) as total FROM ${DatabaseTables.tableSalesOrders}');
+      'SELECT COUNT(*) as total FROM ${DatabaseTables.tableSalesOrders}',
+    );
     final inProdResult = await db.rawQuery(
-        "SELECT COUNT(*) as in_prod FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'inProduction'");
+      "SELECT COUNT(*) as in_prod FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'inProduction'",
+    );
     final readyResult = await db.rawQuery(
-        "SELECT COUNT(*) as ready FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'readyForDelivery'");
+      "SELECT COUNT(*) as ready FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'readyForDelivery'",
+    );
     final deliveredResult = await db.rawQuery(
-        "SELECT COUNT(*) as delivered FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'delivered'");
+      "SELECT COUNT(*) as delivered FROM ${DatabaseTables.tableSalesOrders} WHERE status = 'delivered'",
+    );
     final activeWoResult = await db.rawQuery(
-        "SELECT COUNT(*) as active_wo FROM ${DatabaseTables.tableWorkOrders} WHERE status = 'inProgress'");
+      "SELECT COUNT(*) as active_wo FROM ${DatabaseTables.tableWorkOrders} WHERE status = 'inProgress'",
+    );
 
     final totalOrders = (totalOrdersResult.first['total'] as int?) ?? 128;
     final inProduction = (inProdResult.first['in_prod'] as int?) ?? 34;
@@ -685,10 +720,14 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         type: AiInsightType.timberNestingWaste,
         titleAr: 'خوارزمية تقطيع الأخشاب (Wood Cut Nesting Optimizer)',
         titleEn: 'Wood Cut Nesting Optimizer',
-        descriptionAr: 'تم رصد إمكانية دمج أوامر تقطيع الشاسيهات لغرف النوم الكلاسيكية لتقليص هدر خشب الزان من 7.2% إلى 4.1%.',
-        descriptionEn: 'Analyzed Beechwood cut pattern across active bedroom batch. Re-nesting reduces wood waste from 7.2% to 4.1%.',
-        recommendationAr: 'تطبيق مخطط القص المقترح على منشار التلسين لدفعة MO-2026-0889 يوفر 0.12 م3 زان روماني.',
-        recommendationEn: 'Apply optimized chop-saw sequence for MO-2026-0889 to save 0.12 m3 Romanian Beechwood.',
+        descriptionAr:
+            'تم رصد إمكانية دمج أوامر تقطيع الشاسيهات لغرف النوم الكلاسيكية لتقليص هدر خشب الزان من 7.2% إلى 4.1%.',
+        descriptionEn:
+            'Analyzed Beechwood cut pattern across active bedroom batch. Re-nesting reduces wood waste from 7.2% to 4.1%.',
+        recommendationAr:
+            'تطبيق مخطط القص المقترح على منشار التلسين لدفعة MO-2026-0889 يوفر 0.12 م3 زان روماني.',
+        recommendationEn:
+            'Apply optimized chop-saw sequence for MO-2026-0889 to save 0.12 m3 Romanian Beechwood.',
         estimatedSavingsEgp: 3420.0,
         createdAt: DateTime.now().subtract(const Duration(hours: 2)),
       ),
@@ -697,10 +736,14 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         type: AiInsightType.shopFloorBottleneck,
         titleAr: 'تنبيه عنق زجاجة: كبائن الدهان والتشطيب (Paint Bottleneck)',
         titleEn: 'Finishing & Lacquer Booth Bottleneck',
-        descriptionAr: 'تكدس 8 كروت تشغيل في مرحلة دهان الأستر والدوكو بسبب زمن جفاف الرطوبة بالورش.',
-        descriptionEn: '8 work orders queued at spray booth due to ambient humidity drying times.',
-        recommendationAr: 'تشغيل مجفف الهواء الحراري الإضافي في هنجر دمياط لتسريع دورة الدهان بمقدار 18 ساعة.',
-        recommendationEn: 'Activate secondary forced-air drying chamber in Damietta shop to expedite cure cycle by 18h.',
+        descriptionAr:
+            'تكدس 8 كروت تشغيل في مرحلة دهان الأستر والدوكو بسبب زمن جفاف الرطوبة بالورش.',
+        descriptionEn:
+            '8 work orders queued at spray booth due to ambient humidity drying times.',
+        recommendationAr:
+            'تشغيل مجفف الهواء الحراري الإضافي في هنجر دمياط لتسريع دورة الدهان بمقدار 18 ساعة.',
+        recommendationEn:
+            'Activate secondary forced-air drying chamber in Damietta shop to expedite cure cycle by 18h.',
         estimatedSavingsEgp: 5800.0,
         createdAt: DateTime.now().subtract(const Duration(hours: 5)),
       ),
@@ -709,10 +752,14 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         type: AiInsightType.costVarianceWarning,
         titleAr: 'مراقبة تكلفة الإسفنج والأقمشة (Upholstery Cost Variance)',
         titleEn: 'Foam & Fabric Variance Watch',
-        descriptionAr: 'استهلاك الإسفنج كثافة 33 تجاوز مقايسة BOM بنسبة 4.8% في صالونات التصدير.',
-        descriptionEn: 'D33 foam consumption exceeded standard BOM by 4.8% on salon production lines.',
-        recommendationAr: 'مراجعة قوالب تقطيع الإسفنج مع أسطى التنجيد لتفادي التجاوز قبل مرحلة الكابوتينيه.',
-        recommendationEn: 'Calibrate foam template dies with head upholsterer before tufting step.',
+        descriptionAr:
+            'استهلاك الإسفنج كثافة 33 تجاوز مقايسة BOM بنسبة 4.8% في صالونات التصدير.',
+        descriptionEn:
+            'D33 foam consumption exceeded standard BOM by 4.8% on salon production lines.',
+        recommendationAr:
+            'مراجعة قوالب تقطيع الإسفنج مع أسطى التنجيد لتفادي التجاوز قبل مرحلة الكابوتينيه.',
+        recommendationEn:
+            'Calibrate foam template dies with head upholsterer before tufting step.',
         estimatedSavingsEgp: 2150.0,
         createdAt: DateTime.now().subtract(const Duration(hours: 12)),
       ),

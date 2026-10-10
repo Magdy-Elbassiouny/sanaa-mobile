@@ -29,13 +29,21 @@ class SalesOrdersProvider extends ChangeNotifier {
 
   List<SalesOrder> get filteredOrders {
     return _allOrders.where((order) {
-      final matchesSearch = _searchQuery.isEmpty ||
-          order.orderNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          (order.customer?.name.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false) ||
-          (order.notes?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+      final matchesSearch =
+          _searchQuery.isEmpty ||
+          order.orderNumber.toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
+          (order.customer?.name.toLowerCase().contains(
+                _searchQuery.toLowerCase(),
+              ) ??
+              false) ||
+          (order.notes?.toLowerCase().contains(_searchQuery.toLowerCase()) ??
+              false);
 
       final matchesStatus =
-          _selectedStatusFilter == null || order.status == _selectedStatusFilter;
+          _selectedStatusFilter == null ||
+          order.status == _selectedStatusFilter;
 
       return matchesSearch && matchesStatus;
     }).toList();

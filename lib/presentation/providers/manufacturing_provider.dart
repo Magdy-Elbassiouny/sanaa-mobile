@@ -44,12 +44,21 @@ class ManufacturingProvider extends ChangeNotifier {
   }
 
   Future<void> advanceWorkOrder(
-      String workOrderId, WorkOrderStatus newStatus, double actualHours) async {
+    String workOrderId,
+    WorkOrderStatus newStatus,
+    double actualHours,
+  ) async {
     try {
-      await repository.updateWorkOrderStatus(workOrderId, newStatus, actualHours);
+      await repository.updateWorkOrderStatus(
+        workOrderId,
+        newStatus,
+        actualHours,
+      );
       await loadManufacturingOrders();
       if (_selectedMo != null) {
-        _selectedMo = await repository.getManufacturingOrderById(_selectedMo!.id);
+        _selectedMo = await repository.getManufacturingOrderById(
+          _selectedMo!.id,
+        );
       }
       notifyListeners();
     } catch (e) {

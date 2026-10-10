@@ -65,5 +65,6 @@ class ManufacturingOrder {
   });
 
   double get costVariance => actualCost - estimatedCost;
-  double get variancePercentage => estimatedCost > 0 ? (costVariance / estimatedCost) * 100 : 0.0;
+  double get variancePercentage =>
+      estimatedCost > 0 ? (costVariance / estimatedCost) * 100 : 0.0;
 }

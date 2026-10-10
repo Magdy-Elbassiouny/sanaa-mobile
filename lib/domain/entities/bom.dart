@@ -21,9 +21,11 @@ class BomItem {
     required this.workCenter,
   });
 
-  double get lineCost => standardQuantity * (1 + scrapFactorPercent / 100.0) * unitCost;
+  double get lineCost =>
+      standardQuantity * (1 + scrapFactorPercent / 100.0) * unitCost;
 
-  String localizedMaterialName(bool isArabic) => isArabic ? materialNameAr : materialNameEn;
+  String localizedMaterialName(bool isArabic) =>
+      isArabic ? materialNameAr : materialNameEn;
 }
 
 class Bom {

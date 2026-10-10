@@ -24,6 +24,7 @@
 | **Costing & Profitability Engine** | ✅ COMPLETE | Unit & UI Tested | Estimated BOM vs Actual Material, Labor, Overhead |
 | **AI Smart Operations Insights** | ✅ COMPLETE | Unit & UI Tested | Wood nesting optimizer, paint booth bottleneck, foam variance |
 | **AI Business Assistant Module** | ✅ COMPLETE | 12 Unit Tests | Conversational chat UI, offline intent recognition, SQLite data queries, role permission checks, conversation history, zero external secrets |
+| **Premium Bottom Navigation Bar** | ✅ COMPLETE | 6 Widget Tests | Modern floating bottom bar, pill active indicator, 5 tabs (Home, Orders, Production, Inventory, More), NavigationRail for tablets, stateful IndexedStack, role-filtered More hub |
 
 ---
 
@@ -39,7 +40,7 @@ No issues found! (ran in 2.8s)
 ### 2. Automated Test Suite
 ```bash
 $ flutter test
-00:08 +21: All tests passed!
+00:10 +27: All tests passed!
 ```
 - **Core Operations & Domain Logic (9 tests)**:
   - `FurniFlow repository returns exact approved factory metrics` (Pass)
@@ -64,6 +65,13 @@ $ flutter test
   - `Gracefully handles unsupported questions without inventing answers` (Pass)
   - `Persists and clears chat messages in SQLite repository` (Pass)
   - `AiChatProvider manages message dispatch and thinking state` (Pass)
+- **Navigation & More Hub Module (6 tests)**:
+  - `FurniFlowTab contains exactly 5 defined destinations` (Pass)
+  - `FurniFlowNavigationBar renders all 5 tabs with correct icons` (Pass)
+  - `FurniFlowNavigationBar supports Arabic localization` (Pass)
+  - `FurniFlowNavigationBar triggers onTabSelected callback` (Pass)
+  - `FurniFlowNavigationShell switches screens on tab tap without rebuilding state` (Pass)
+  - `MoreScreen filters modules according to active Demo User Role` (Pass)
 
 ---
 

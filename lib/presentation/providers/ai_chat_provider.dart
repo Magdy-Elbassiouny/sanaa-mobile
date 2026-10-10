@@ -15,10 +15,7 @@ class AiChatProvider extends ChangeNotifier {
   bool _isThinking = false;
   String? _errorMessage;
 
-  AiChatProvider({
-    required this.repository,
-    required this.aiService,
-  });
+  AiChatProvider({required this.repository, required this.aiService});
 
   UserRole get currentRole => _currentRole;
   List<ChatMessage> get messages => _messages;
@@ -50,9 +47,9 @@ class AiChatProvider extends ChangeNotifier {
           id: IdGenerator.nextUuid(),
           text: isArabic
               ? 'مرحباً بك! أنا مساعد فورنيفلو الذكي لإدارة مصانع وورش الأثاث (دمياط والمنصورة).\n'
-                'يمكنك سؤالي مباشرة عن حركة الإنتاج، الخامات، المبيعات، ومراقبة التكاليف.'
+                    'يمكنك سؤالي مباشرة عن حركة الإنتاج، الخامات، المبيعات، ومراقبة التكاليف.'
               : 'Welcome! I am your FurniFlow AI Operations Assistant.\n'
-                'Ask me about active production orders, timber inventory, cost variances, or bottlenecks.',
+                    'Ask me about active production orders, timber inventory, cost variances, or bottlenecks.',
           isUser: false,
           timestamp: DateTime.now(),
         );

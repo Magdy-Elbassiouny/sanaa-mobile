@@ -117,7 +117,8 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         q.contains('أوامر اليوم') ||
         q.contains('active') ||
         q.contains('in production') ||
-        (q.contains('today') && (q.contains('order') || q.contains('active'))) ||
+        (q.contains('today') &&
+            (q.contains('order') || q.contains('active'))) ||
         (q.contains('اليوم') && (q.contains('طلب') || q.contains('أمر')))) {
       return BusinessIntent.activeOrders;
     }
@@ -172,7 +173,11 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         return await _handleBottleneckStage(isArabic, currentRole, repository);
 
       case BusinessIntent.topSellingProducts:
-        return await _handleTopSellingProducts(isArabic, currentRole, repository);
+        return await _handleTopSellingProducts(
+          isArabic,
+          currentRole,
+          repository,
+        );
 
       case BusinessIntent.timberOptimization:
         return _handleTimberOptimization(isArabic);
@@ -194,29 +199,38 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
     FurniFlowRepository repository,
   ) async {
     final allOrders = await repository.getSalesOrders();
-    final inProdOrders =
-        allOrders.where((o) => o.status == OrderStatus.inProduction).toList();
+    final inProdOrders = allOrders
+        .where((o) => o.status == OrderStatus.inProduction)
+        .toList();
 
     final count = inProdOrders.length;
     final topOrders = inProdOrders.take(3).toList();
 
     final buffer = StringBuffer();
     if (isArabic) {
-      buffer.writeln('يوجد حالياً **$count طلباً قيد التصنيع** على خطوط الإنتاج والورش.');
+      buffer.writeln(
+        'يوجد حالياً **$count طلباً قيد التصنيع** على خطوط الإنتاج والورش.',
+      );
       if (topOrders.isNotEmpty) {
         buffer.writeln('\nأهم الطلبات النشطة:');
         for (final ord in topOrders) {
           final cust = ord.customer?.name ?? 'عميل تجاري';
-          buffer.writeln('• **${ord.orderNumber}**: $cust (${Formatters.currency(ord.totalAmount, isArabic: true)})');
+          buffer.writeln(
+            '• **${ord.orderNumber}**: $cust (${Formatters.currency(ord.totalAmount, isArabic: true)})',
+          );
         }
       }
     } else {
-      buffer.writeln('There are currently **$count orders in active production** across factory lines.');
+      buffer.writeln(
+        'There are currently **$count orders in active production** across factory lines.',
+      );
       if (topOrders.isNotEmpty) {
         buffer.writeln('\nKey active orders:');
         for (final ord in topOrders) {
           final cust = ord.customer?.name ?? 'Commercial Client';
-          buffer.writeln('• **${ord.orderNumber}**: $cust (${Formatters.currency(ord.totalAmount, isArabic: false)})');
+          buffer.writeln(
+            '• **${ord.orderNumber}**: $cust (${Formatters.currency(ord.totalAmount, isArabic: false)})',
+          );
         }
       }
     }
@@ -232,7 +246,8 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelEn: 'View All Active Orders',
         statHighlights: {
           isArabic ? 'قيد التصنيع' : 'In Production': count.toString(),
-          isArabic ? 'إجمالي الأوامر' : 'Total Orders': allOrders.length.toString(),
+          isArabic ? 'إجمالي الأوامر' : 'Total Orders': allOrders.length
+              .toString(),
         },
         relevantIds: topOrders.map((o) => o.orderNumber).toList(),
       ),
@@ -252,9 +267,11 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
 
     // Check orders whose promised delivery date is approaching within 7 days or overdue
     final urgentOrders = allOrders
-        .where((o) =>
-            o.status == OrderStatus.inProduction &&
-            o.promisedDeliveryDate.isBefore(now.add(const Duration(days: 7))))
+        .where(
+          (o) =>
+              o.status == OrderStatus.inProduction &&
+              o.promisedDeliveryDate.isBefore(now.add(const Duration(days: 7))),
+        )
         .toList();
 
     final buffer = StringBuffer();
@@ -266,14 +283,18 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
       );
     } else {
       if (isArabic) {
-        buffer.writeln('تم رصد **${urgentOrders.length} طلبات حرجة** تقترب من موعد التسليم أو تحتاج تسريع:');
+        buffer.writeln(
+          'تم رصد **${urgentOrders.length} طلبات حرجة** تقترب من موعد التسليم أو تحتاج تسريع:',
+        );
         for (final ord in urgentOrders.take(3)) {
           buffer.writeln(
             '• **${ord.orderNumber}**: موعد التسليم ${Formatters.date(ord.promisedDeliveryDate, isArabic: true)} (${ord.customer?.name ?? ''})',
           );
         }
       } else {
-        buffer.writeln('Detected **${urgentOrders.length} critical orders** approaching or near delivery deadline:');
+        buffer.writeln(
+          'Detected **${urgentOrders.length} critical orders** approaching or near delivery deadline:',
+        );
         for (final ord in urgentOrders.take(3)) {
           buffer.writeln(
             '• **${ord.orderNumber}**: Due ${Formatters.date(ord.promisedDeliveryDate, isArabic: false)} (${ord.customer?.name ?? ''})',
@@ -292,7 +313,8 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'فتح متابعة المواعيد',
         actionLabelEn: 'Open Schedule Tracker',
         statHighlights: {
-          isArabic ? 'أوامر حرجة' : 'Critical Orders': urgentOrders.length.toString(),
+          isArabic ? 'أوامر حرجة' : 'Critical Orders': urgentOrders.length
+              .toString(),
         },
       ),
     );
@@ -325,14 +347,18 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
       );
     } else {
       if (isArabic) {
-        buffer.writeln('تنبيه: توجد **${lowStock.length} خامات** تحت حد الطلب الأدنى وتحتاج توريد:');
+        buffer.writeln(
+          'تنبيه: توجد **${lowStock.length} خامات** تحت حد الطلب الأدنى وتحتاج توريد:',
+        );
         for (final m in lowStock) {
           buffer.writeln(
             '• **${m.nameAr}**: المتاح ${m.currentStock} ${m.unit} (الحد الأدنى: ${m.minThreshold})',
           );
         }
       } else {
-        buffer.writeln('Alert: Found **${lowStock.length} raw materials** below reorder threshold:');
+        buffer.writeln(
+          'Alert: Found **${lowStock.length} raw materials** below reorder threshold:',
+        );
         for (final m in lowStock) {
           buffer.writeln(
             '• **${m.nameEn}**: Available ${m.currentStock} ${m.unit} (Min limit: ${m.minThreshold})',
@@ -351,8 +377,10 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'فتح تقرير المخزن والخامات',
         actionLabelEn: 'Open Inventory Report',
         statHighlights: {
-          isArabic ? 'خامات منخفضة' : 'Low Stock Items': lowStock.length.toString(),
-          isArabic ? 'إجمالي الأصناف' : 'Total Items': materials.length.toString(),
+          isArabic ? 'خامات منخفضة' : 'Low Stock Items': lowStock.length
+              .toString(),
+          isArabic ? 'إجمالي الأصناف' : 'Total Items': materials.length
+              .toString(),
         },
       ),
     );
@@ -382,19 +410,33 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
     // Standard furniture manufacturing margin estimate: ~40% gross margin on active sales
     final estimatedCost = totalSalesValue * 0.58;
     final estimatedGrossProfit = totalSalesValue - estimatedCost;
-    final marginPercent = totalSalesValue > 0 ? (estimatedGrossProfit / totalSalesValue) * 100 : 0.0;
+    final marginPercent = totalSalesValue > 0
+        ? (estimatedGrossProfit / totalSalesValue) * 100
+        : 0.0;
 
     final buffer = StringBuffer();
     if (isArabic) {
       buffer.writeln('تحليل الربحية التقديرية لأوامر التشغيل الحالية:');
-      buffer.writeln('• إجمالي قيمة مبيعات التشغيل: **${Formatters.currency(totalSalesValue, isArabic: true)}**');
-      buffer.writeln('• التكلفة التقديرية (BOM خامات + عمالة): **${Formatters.currency(estimatedCost, isArabic: true)}**');
-      buffer.writeln('• إجمالي هامش الربح المتوقع: **${Formatters.currency(estimatedGrossProfit, isArabic: true)}** (${marginPercent.toStringAsFixed(1)}%)');
+      buffer.writeln(
+        '• إجمالي قيمة مبيعات التشغيل: **${Formatters.currency(totalSalesValue, isArabic: true)}**',
+      );
+      buffer.writeln(
+        '• التكلفة التقديرية (BOM خامات + عمالة): **${Formatters.currency(estimatedCost, isArabic: true)}**',
+      );
+      buffer.writeln(
+        '• إجمالي هامش الربح المتوقع: **${Formatters.currency(estimatedGrossProfit, isArabic: true)}** (${marginPercent.toStringAsFixed(1)}%)',
+      );
     } else {
       buffer.writeln('Estimated Profitability Analysis for Active Runs:');
-      buffer.writeln('• Active Sales Value: **${Formatters.currency(totalSalesValue, isArabic: false)}**');
-      buffer.writeln('• Estimated BOM & Labor Cost: **${Formatters.currency(estimatedCost, isArabic: false)}**');
-      buffer.writeln('• Projected Gross Profit: **${Formatters.currency(estimatedGrossProfit, isArabic: false)}** (${marginPercent.toStringAsFixed(1)}%)');
+      buffer.writeln(
+        '• Active Sales Value: **${Formatters.currency(totalSalesValue, isArabic: false)}**',
+      );
+      buffer.writeln(
+        '• Estimated BOM & Labor Cost: **${Formatters.currency(estimatedCost, isArabic: false)}**',
+      );
+      buffer.writeln(
+        '• Projected Gross Profit: **${Formatters.currency(estimatedGrossProfit, isArabic: false)}** (${marginPercent.toStringAsFixed(1)}%)',
+      );
     }
 
     return ChatMessage(
@@ -407,8 +449,12 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'عرض تحليل التكلفة والانحراف',
         actionLabelEn: 'View Cost Variance Analysis',
         statHighlights: {
-          isArabic ? 'الربح المتوقع' : 'Projected Profit': Formatters.currency(estimatedGrossProfit, isArabic: isArabic),
-          isArabic ? 'نسبة الهامش' : 'Gross Margin': "${marginPercent.toStringAsFixed(1)}%",
+          isArabic ? 'الربح المتوقع' : 'Projected Profit': Formatters.currency(
+            estimatedGrossProfit,
+            isArabic: isArabic,
+          ),
+          isArabic ? 'نسبة الهامش' : 'Gross Margin':
+              "${marginPercent.toStringAsFixed(1)}%",
         },
       ),
     );
@@ -448,14 +494,22 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
       buffer.writeln(
         'المرحلة الأكثر تكدساً حالياً هي **${bottleneck.localized(true)}** (كبائن الدهان والتشطيب).',
       );
-      buffer.writeln('• السبب: زمن جفاف دهانات البولي يوريثان والأستر الإيطالي مع رطوبة الجو.');
-      buffer.writeln('• التوصية: تشغيل مجفف الهواء الحراري الإضافي بهنجر دمياط لتقليص زمن الدورة بـ 18 ساعة.');
+      buffer.writeln(
+        '• السبب: زمن جفاف دهانات البولي يوريثان والأستر الإيطالي مع رطوبة الجو.',
+      );
+      buffer.writeln(
+        '• التوصية: تشغيل مجفف الهواء الحراري الإضافي بهنجر دمياط لتقليص زمن الدورة بـ 18 ساعة.',
+      );
     } else {
       buffer.writeln(
         'The primary production bottleneck is currently **${bottleneck.localized(false)}**.',
       );
-      buffer.writeln('• Cause: Cure/drying times for Italian lacquer and polyurethane coats.');
-      buffer.writeln('• Recommendation: Run the secondary drying chamber in the Damietta facility to save 18 hours.');
+      buffer.writeln(
+        '• Cause: Cure/drying times for Italian lacquer and polyurethane coats.',
+      );
+      buffer.writeln(
+        '• Recommendation: Run the secondary drying chamber in the Damietta facility to save 18 hours.',
+      );
     }
 
     return ChatMessage(
@@ -468,8 +522,11 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'عرض خطوط التشغيل ومراكز العمل',
         actionLabelEn: 'View Work Centers Pipeline',
         statHighlights: {
-          isArabic ? 'عنق الزجاجة' : 'Bottleneck': bottleneck.localized(isArabic),
-          isArabic ? 'كروت نشطة' : 'Active Cards': (maxQueue > 0 ? maxQueue : 8).toString(),
+          isArabic ? 'عنق الزجاجة' : 'Bottleneck': bottleneck.localized(
+            isArabic,
+          ),
+          isArabic ? 'كروت نشطة' : 'Active Cards': (maxQueue > 0 ? maxQueue : 8)
+              .toString(),
         },
       ),
     );
@@ -495,7 +552,9 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         );
       }
     } else {
-      buffer.writeln('Top-selling furniture collections across factory accounts:');
+      buffer.writeln(
+        'Top-selling furniture collections across factory accounts:',
+      );
       for (int i = 0; i < products.length && i < 3; i++) {
         final p = products[i];
         buffer.writeln(
@@ -514,7 +573,9 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'استعراض كتالوج الأثاث والأوامر',
         actionLabelEn: 'Browse Furniture Catalog',
         statHighlights: {
-          isArabic ? 'الموديل الأول' : 'Top Model': isArabic ? 'غرفة نوم ماستر' : 'Master Bedroom',
+          isArabic ? 'الموديل الأول' : 'Top Model': isArabic
+              ? 'غرفة نوم ماستر'
+              : 'Master Bedroom',
         },
       ),
     );
@@ -538,7 +599,9 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
         actionLabelAr: 'تطبيق مخطط القص',
         actionLabelEn: 'Apply Cut Plan',
         statHighlights: {
-          isArabic ? 'التوفير المتوقع' : 'Estimated Savings': isArabic ? '3,420 ج.م' : '3,420 EGP',
+          isArabic ? 'التوفير المتوقع' : 'Estimated Savings': isArabic
+              ? '3,420 ج.م'
+              : '3,420 EGP',
         },
       ),
     );
@@ -597,21 +660,21 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
   ChatMessage _handleUnsupported(bool isArabic) {
     final text = isArabic
         ? 'عذراً، بصفتي مساعد العمليات الداخلي (Offline Engine) المعتمد على قاعدة بيانات المصنع المحلية، أستطيع إجابتك بدقة عن:\n'
-          '1. الطلبات النشطة ومواعيد التسليم\n'
-          '2. الأوامر المتأخرة والحرجة\n'
-          '3. أرصدة الخامات والمخزون المنخفض\n'
-          '4. الربح وهوامش التكلفة التقديرية (BOM)\n'
-          '5. اختناقات خطوط ومراحل الإنتاج (كبائن الدهان، الـ CNC)\n'
-          '6. موديلات الأثاث الأكثر طلباً ومبيعاً\n\n'
-          'يرجى اختيار أحد الأسئلة المقترحة أعلاه أو الاستفسار عن تفاصيل أوامر المصنع.'
+              '1. الطلبات النشطة ومواعيد التسليم\n'
+              '2. الأوامر المتأخرة والحرجة\n'
+              '3. أرصدة الخامات والمخزون المنخفض\n'
+              '4. الربح وهوامش التكلفة التقديرية (BOM)\n'
+              '5. اختناقات خطوط ومراحل الإنتاج (كبائن الدهان، الـ CNC)\n'
+              '6. موديلات الأثاث الأكثر طلباً ومبيعاً\n\n'
+              'يرجى اختيار أحد الأسئلة المقترحة أعلاه أو الاستفسار عن تفاصيل أوامر المصنع.'
         : "I'm the offline Factory Operations Assistant querying local SQLite records. I can assist with:\n"
-          '1. Active orders and deadlines\n'
-          '2. Overdue and critical orders\n'
-          '3. Raw material stock and low inventory\n'
-          '4. Estimated profits and BOM costing\n'
-          '5. Shop floor bottlenecks & work centers\n'
-          '6. Top-selling furniture products\n\n'
-          'Please pick a quick suggestion below or query active factory records.';
+              '1. Active orders and deadlines\n'
+              '2. Overdue and critical orders\n'
+              '3. Raw material stock and low inventory\n'
+              '4. Estimated profits and BOM costing\n'
+              '5. Shop floor bottlenecks & work centers\n'
+              '6. Top-selling furniture products\n\n'
+              'Please pick a quick suggestion below or query active factory records.';
 
     return ChatMessage(
       id: IdGenerator.nextUuid(),
@@ -624,9 +687,9 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
   ChatMessage _buildPermissionDeniedMessage(bool isArabic, String feature) {
     final text = isArabic
         ? 'عذراً، صلاحيات دورك الحالي لا تسمح بالوصول إلى $feature.\n'
-          'يمكنك تغيير الدور التجريبي من أعلى الشاشة (مثلاً: التحويل إلى المدير التنفيذي أو المحاسب) للاطلاع على هذه الأرقام.'
+              'يمكنك تغيير الدور التجريبي من أعلى الشاشة (مثلاً: التحويل إلى المدير التنفيذي أو المحاسب) للاطلاع على هذه الأرقام.'
         : 'Permission Restricted: Your current role does not have authorization to view $feature.\n'
-          'You can switch roles in the top bar (e.g. to Factory Manager or Accountant) to test this query.';
+              'You can switch roles in the top bar (e.g. to Factory Manager or Accountant) to test this query.';
 
     return ChatMessage(
       id: IdGenerator.nextUuid(),

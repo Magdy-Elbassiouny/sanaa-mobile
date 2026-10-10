@@ -7,7 +7,9 @@ enum AiInsightType {
   String localized(bool isArabic) {
     switch (this) {
       case AiInsightType.timberNestingWaste:
-        return isArabic ? 'تحسين هدر قص الخشب (Nesting)' : 'Timber Nesting Optimization';
+        return isArabic
+            ? 'تحسين هدر قص الخشب (Nesting)'
+            : 'Timber Nesting Optimization';
       case AiInsightType.shopFloorBottleneck:
         return isArabic ? 'تكدس خطوط الإنتاج' : 'Shop Floor Bottleneck';
       case AiInsightType.costVarianceWarning:
@@ -44,6 +46,8 @@ class AiInsight {
   });
 
   String localizedTitle(bool isArabic) => isArabic ? titleAr : titleEn;
-  String localizedDescription(bool isArabic) => isArabic ? descriptionAr : descriptionEn;
-  String localizedRecommendation(bool isArabic) => isArabic ? recommendationAr : recommendationEn;
+  String localizedDescription(bool isArabic) =>
+      isArabic ? descriptionAr : descriptionEn;
+  String localizedRecommendation(bool isArabic) =>
+      isArabic ? recommendationAr : recommendationEn;
 }

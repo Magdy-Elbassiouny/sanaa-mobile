@@ -64,7 +64,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final totalPrice = (_selectedProduct?.basePrice ?? 0.0) * _quantity;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: FurniFlowAppBar(
         title: loc.text('create_new_order'),
         showBackButton: true,
@@ -87,8 +89,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('customer_name'),
                       prefixIcon: const Icon(Icons.person_outline_rounded),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? loc.text('customer_name') : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? loc.text('customer_name')
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -98,8 +101,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('customer_phone'),
                       prefixIcon: const Icon(Icons.phone_outlined),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? loc.text('customer_phone') : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? loc.text('customer_phone')
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -144,13 +148,17 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
                         ),
                       ),
                       const Spacer(),
                       IconButton.outlined(
                         icon: const Icon(Icons.remove),
-                        onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
+                        onPressed: _quantity > 1
+                            ? () => setState(() => _quantity--)
+                            : null,
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -159,7 +167,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.lightTextPrimary,
                           ),
                         ),
                       ),
@@ -185,8 +195,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('advance_amount'),
                       prefixIcon: const Icon(Icons.payments_outlined),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? loc.text('advance_amount') : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? loc.text('advance_amount')
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   ListTile(
@@ -195,7 +206,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       loc.text('due_date'),
                       style: TextStyle(
                         fontSize: 14,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                     subtitle: Text(
@@ -203,7 +216,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                     trailing: const Icon(Icons.calendar_month_rounded),
@@ -236,7 +251,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.woodPillDark : AppColors.woodPillLight,
+                  color: isDark
+                      ? AppColors.woodPillDark
+                      : AppColors.woodPillLight,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                 ),
                 child: Row(
@@ -247,7 +264,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                     Text(
@@ -255,7 +274,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                        color: isDark
+                            ? AppColors.woodLight
+                            : AppColors.woodPrimary,
                       ),
                     ),
                   ],
@@ -266,8 +287,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               // Submit Button
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark ? AppColors.darkButtonBg : AppColors.lightButtonBg,
-                  foregroundColor: isDark ? AppColors.darkButtonFg : AppColors.lightButtonFg,
+                  backgroundColor: isDark
+                      ? AppColors.darkButtonBg
+                      : AppColors.lightButtonBg,
+                  foregroundColor: isDark
+                      ? AppColors.darkButtonFg
+                      : AppColors.lightButtonFg,
                   minimumSize: const Size.fromHeight(54),
                 ),
                 onPressed: provider.isLoading ? null : _submitOrder,
@@ -275,7 +300,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     ? const CircularProgressIndicator()
                     : Text(
                         loc.text('start_production'),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
               ),
             ],
@@ -323,20 +351,22 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
     final advance = double.tryParse(_advanceController.text.trim()) ?? 0.0;
     final success = await context.read<SalesOrdersProvider>().createOrder(
-          customerName: _customerNameController.text.trim(),
-          customerPhone: _customerPhoneController.text.trim(),
-          customerCity: _customerCityController.text.trim(),
-          product: _selectedProduct!,
-          quantity: _quantity,
-          advancePayment: advance,
-          promisedDate: _promisedDate,
-          notes: _notesController.text.trim(),
-        );
+      customerName: _customerNameController.text.trim(),
+      customerPhone: _customerPhoneController.text.trim(),
+      customerCity: _customerCityController.text.trim(),
+      product: _selectedProduct!,
+      quantity: _quantity,
+      advancePayment: advance,
+      promisedDate: _promisedDate,
+      notes: _notesController.text.trim(),
+    );
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).text('order_created_success')),
+          content: Text(
+            AppLocalizations.of(context).text('order_created_success'),
+          ),
           backgroundColor: AppColors.statusCompleted,
         ),
       );

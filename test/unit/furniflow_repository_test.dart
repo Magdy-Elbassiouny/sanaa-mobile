@@ -39,57 +39,68 @@ void main() {
     expect(metrics['inProduction'], equals(34));
   });
 
-  test('Retrieves seeded products and calculates BOM costs with wood loss factor', () async {
-    final products = await repository.getProducts();
-    expect(products.isNotEmpty, isTrue);
+  test(
+    'Retrieves seeded products and calculates BOM costs with wood loss factor',
+    () async {
+      final products = await repository.getProducts();
+      expect(products.isNotEmpty, isTrue);
 
-    final bedroom = products.firstWhere((p) => p.sku == 'FURN-BED-001');
-    expect(bedroom.basePrice, equals(85000.0));
+      final bedroom = products.firstWhere((p) => p.sku == 'FURN-BED-001');
+      expect(bedroom.basePrice, equals(85000.0));
 
-    final bom = await repository.getBomForProduct(bedroom.id);
-    expect(bom, isNotNull);
-    expect(bom!.items.isNotEmpty, isTrue);
+      final bom = await repository.getBomForProduct(bedroom.id);
+      expect(bom, isNotNull);
+      expect(bom!.items.isNotEmpty, isTrue);
 
-    // Verify Beechwood timber line has 7% scrap tolerance
-    final beechwoodItem = bom.items.firstWhere((i) => i.materialNameAr.contains('زان'));
-    expect(beechwoodItem.scrapFactorPercent, equals(7.0));
-    expect(beechwoodItem.lineCost, greaterThan(0.0));
-  });
+      // Verify Beechwood timber line has 7% scrap tolerance
+      final beechwoodItem = bom.items.firstWhere(
+        (i) => i.materialNameAr.contains('زان'),
+      );
+      expect(beechwoodItem.scrapFactorPercent, equals(7.0));
+      expect(beechwoodItem.lineCost, greaterThan(0.0));
+    },
+  );
 
-  test('Creates a new Sales Order and auto-generates Manufacturing Order with 6 routing steps', () async {
-    final products = await repository.getProducts();
-    final product = products.first;
+  test(
+    'Creates a new Sales Order and auto-generates Manufacturing Order with 6 routing steps',
+    () async {
+      final products = await repository.getProducts();
+      final product = products.first;
 
-    final customer = Customer(
-      id: 'cust-test-01',
-      name: 'معرض الإيمان للأثاث بالمنصورة',
-      phone: '01011122233',
-      city: 'المنصورة',
-      address: 'شارع الجيش',
-      customerType: 'Showroom',
-      createdAt: DateTime.now(),
-    );
+      final customer = Customer(
+        id: 'cust-test-01',
+        name: 'معرض الإيمان للأثاث بالمنصورة',
+        phone: '01011122233',
+        city: 'المنصورة',
+        address: 'شارع الجيش',
+        customerType: 'Showroom',
+        createdAt: DateTime.now(),
+      );
 
-    await repository.createSalesOrder(
-      customer: customer,
-      product: product,
-      quantity: 1,
-      advancePayment: 30000.0,
-      promisedDate: DateTime.now().add(const Duration(days: 30)),
-      notes: 'طلب اختبار كامل',
-    );
+      await repository.createSalesOrder(
+        customer: customer,
+        product: product,
+        quantity: 1,
+        advancePayment: 30000.0,
+        promisedDate: DateTime.now().add(const Duration(days: 30)),
+        notes: 'طلب اختبار كامل',
+      );
 
-    final metrics = await repository.getDashboardMetrics();
-    expect(metrics['totalOrders'], equals(129));
-    expect(metrics['inProduction'], equals(35));
+      final metrics = await repository.getDashboardMetrics();
+      expect(metrics['totalOrders'], equals(129));
+      expect(metrics['inProduction'], equals(35));
 
-    final mos = await repository.getManufacturingOrders();
-    expect(mos.isNotEmpty, isTrue);
+      final mos = await repository.getManufacturingOrders();
+      expect(mos.isNotEmpty, isTrue);
 
-    final latestMo = mos.first;
-    expect(latestMo.workOrders.length, equals(6));
-    expect(latestMo.workOrders.first.workCenter, equals(WorkCenterType.carpentry));
-  });
+      final latestMo = mos.first;
+      expect(latestMo.workOrders.length, equals(6));
+      expect(
+        latestMo.workOrders.first.workCenter,
+        equals(WorkCenterType.carpentry),
+      );
+    },
+  );
 
   test('Updates Sales Order status lifecycle', () async {
     final orders = await repository.getSalesOrders();
@@ -100,27 +111,32 @@ void main() {
     expect(updated!.status, equals(OrderStatus.readyForDelivery));
   });
 
-  test('Records stock moves and automatically updates inventory current stock', () async {
-    final materials = await repository.getRawMaterials();
-    final beechwood = materials.firstWhere((m) => m.code == 'TIM-BEECH-01');
-    final initialStock = beechwood.currentStock;
+  test(
+    'Records stock moves and automatically updates inventory current stock',
+    () async {
+      final materials = await repository.getRawMaterials();
+      final beechwood = materials.firstWhere((m) => m.code == 'TIM-BEECH-01');
+      final initialStock = beechwood.currentStock;
 
-    final move = StockMove(
-      id: 'move-test-01',
-      materialId: beechwood.id,
-      moveType: StockMoveType.inboundReceipt,
-      quantity: 5.0,
-      costPerUnit: beechwood.averageCost,
-      timestamp: DateTime.now(),
-      recordedBy: 'أمين مخزن دمياط',
-    );
+      final move = StockMove(
+        id: 'move-test-01',
+        materialId: beechwood.id,
+        moveType: StockMoveType.inboundReceipt,
+        quantity: 5.0,
+        costPerUnit: beechwood.averageCost,
+        timestamp: DateTime.now(),
+        recordedBy: 'أمين مخزن دمياط',
+      );
 
-    await repository.recordStockMove(move);
+      await repository.recordStockMove(move);
 
-    final refreshedMaterials = await repository.getRawMaterials();
-    final updatedBeechwood = refreshedMaterials.firstWhere((m) => m.id == beechwood.id);
-    expect(updatedBeechwood.currentStock, equals(initialStock + 5.0));
-  });
+      final refreshedMaterials = await repository.getRawMaterials();
+      final updatedBeechwood = refreshedMaterials.firstWhere(
+        (m) => m.id == beechwood.id,
+      );
+      expect(updatedBeechwood.currentStock, equals(initialStock + 5.0));
+    },
+  );
 
   test('Records Quality Control inspection with Defect Code', () async {
     final check = QualityCheck(
@@ -155,9 +171,12 @@ void main() {
     expect(mo!.actualCost, greaterThan(96200.0));
   });
 
-  test('Generates specialized AI industrial insights for Damietta furniture manufacturing', () async {
-    final insights = await repository.getAiInsights();
-    expect(insights.length, greaterThanOrEqualTo(3));
-    expect(insights.any((i) => i.estimatedSavingsEgp > 0), isTrue);
-  });
+  test(
+    'Generates specialized AI industrial insights for Damietta furniture manufacturing',
+    () async {
+      final insights = await repository.getAiInsights();
+      expect(insights.length, greaterThanOrEqualTo(3));
+      expect(insights.any((i) => i.estimatedSavingsEgp > 0), isTrue);
+    },
+  );
 }

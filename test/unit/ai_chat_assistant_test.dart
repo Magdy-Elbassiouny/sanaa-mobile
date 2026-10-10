@@ -134,46 +134,61 @@ void main() {
       expect(resEn.metadata?.actionType, equals(ChatActionType.viewInventory));
     });
 
-    test('Restricts financial profit query if current role lacks financial permission', () async {
-      // Production Supervisor role cannot view profit
-      final resSupervisor = await aiService.processQuery(
-        userQuery: 'ما هو الربح التقديري هذا الشهر؟',
-        isArabic: true,
-        currentRole: UserRole.productionSupervisor,
-        repository: repository,
-      );
-      expect(resSupervisor.text.contains('لا تسمح بالوصول'), isTrue);
+    test(
+      'Restricts financial profit query if current role lacks financial permission',
+      () async {
+        // Production Supervisor role cannot view profit
+        final resSupervisor = await aiService.processQuery(
+          userQuery: 'ما هو الربح التقديري هذا الشهر؟',
+          isArabic: true,
+          currentRole: UserRole.productionSupervisor,
+          repository: repository,
+        );
+        expect(resSupervisor.text.contains('لا تسمح بالوصول'), isTrue);
 
-      // Factory Manager CAN view profit
-      final resManager = await aiService.processQuery(
-        userQuery: 'What is the estimated profit this month?',
-        isArabic: false,
-        currentRole: UserRole.factoryManager,
-        repository: repository,
-      );
-      expect(resManager.text.contains('Profitability Analysis'), isTrue);
-      expect(resManager.metadata?.actionType, equals(ChatActionType.viewCosting));
-    });
+        // Factory Manager CAN view profit
+        final resManager = await aiService.processQuery(
+          userQuery: 'What is the estimated profit this month?',
+          isArabic: false,
+          currentRole: UserRole.factoryManager,
+          repository: repository,
+        );
+        expect(resManager.text.contains('Profitability Analysis'), isTrue);
+        expect(
+          resManager.metadata?.actionType,
+          equals(ChatActionType.viewCosting),
+        );
+      },
+    );
 
-    test('Identifies manufacturing bottleneck stage in Arabic and English', () async {
-      final resAr = await aiService.processQuery(
-        userQuery: 'أي مرحلة إنتاجية تشهد أكبر تأخير؟',
-        isArabic: true,
-        currentRole: UserRole.factoryManager,
-        repository: repository,
-      );
-      expect(resAr.text.contains('المرحلة الأكثر تكدساً'), isTrue);
-      expect(resAr.metadata?.actionType, equals(ChatActionType.viewManufacturing));
+    test(
+      'Identifies manufacturing bottleneck stage in Arabic and English',
+      () async {
+        final resAr = await aiService.processQuery(
+          userQuery: 'أي مرحلة إنتاجية تشهد أكبر تأخير؟',
+          isArabic: true,
+          currentRole: UserRole.factoryManager,
+          repository: repository,
+        );
+        expect(resAr.text.contains('المرحلة الأكثر تكدساً'), isTrue);
+        expect(
+          resAr.metadata?.actionType,
+          equals(ChatActionType.viewManufacturing),
+        );
 
-      final resEn = await aiService.processQuery(
-        userQuery: 'Which manufacturing stage has the most delays?',
-        isArabic: false,
-        currentRole: UserRole.factoryManager,
-        repository: repository,
-      );
-      expect(resEn.text.contains('production bottleneck'), isTrue);
-      expect(resEn.metadata?.actionType, equals(ChatActionType.viewManufacturing));
-    });
+        final resEn = await aiService.processQuery(
+          userQuery: 'Which manufacturing stage has the most delays?',
+          isArabic: false,
+          currentRole: UserRole.factoryManager,
+          repository: repository,
+        );
+        expect(resEn.text.contains('production bottleneck'), isTrue);
+        expect(
+          resEn.metadata?.actionType,
+          equals(ChatActionType.viewManufacturing),
+        );
+      },
+    );
 
     test('Returns top selling furniture models', () async {
       final res = await aiService.processQuery(
@@ -186,16 +201,22 @@ void main() {
       expect(res.metadata?.actionType, equals(ChatActionType.viewOrders));
     });
 
-    test('Gracefully handles unsupported questions without inventing answers', () async {
-      final res = await aiService.processQuery(
-        userQuery: 'What is the capital of France and how to make pizza?',
-        isArabic: false,
-        currentRole: UserRole.factoryManager,
-        repository: repository,
-      );
-      expect(res.text.contains('offline Factory Operations Assistant'), isTrue);
-      expect(res.metadata, isNull);
-    });
+    test(
+      'Gracefully handles unsupported questions without inventing answers',
+      () async {
+        final res = await aiService.processQuery(
+          userQuery: 'What is the capital of France and how to make pizza?',
+          isArabic: false,
+          currentRole: UserRole.factoryManager,
+          repository: repository,
+        );
+        expect(
+          res.text.contains('offline Factory Operations Assistant'),
+          isTrue,
+        );
+        expect(res.metadata, isNull);
+      },
+    );
   });
 
   group('Chat SQLite Persistence & Provider', () {
@@ -226,18 +247,21 @@ void main() {
       expect(cleared.isEmpty, isTrue);
     });
 
-    test('AiChatProvider manages message dispatch and thinking state', () async {
-      final provider = AiChatProvider(
-        repository: repository,
-        aiService: aiService,
-      );
+    test(
+      'AiChatProvider manages message dispatch and thinking state',
+      () async {
+        final provider = AiChatProvider(
+          repository: repository,
+          aiService: aiService,
+        );
 
-      await provider.loadChatHistory(true);
-      expect(provider.messages.isNotEmpty, isTrue); // Seeds initial greeting
+        await provider.loadChatHistory(true);
+        expect(provider.messages.isNotEmpty, isTrue); // Seeds initial greeting
 
-      await provider.sendUserMessage('ما هي الطلبات النشطة اليوم؟', true);
-      expect(provider.messages.length, greaterThanOrEqualTo(3));
-      expect(provider.isThinking, isFalse);
-    });
+        await provider.sendUserMessage('ما هي الطلبات النشطة اليوم؟', true);
+        expect(provider.messages.length, greaterThanOrEqualTo(3));
+        expect(provider.isThinking, isFalse);
+      },
+    );
   });
 }

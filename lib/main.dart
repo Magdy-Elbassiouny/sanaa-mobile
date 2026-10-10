@@ -12,6 +12,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'data/repositories/furniflow_repository_impl.dart';
 import 'data/services/local_rule_intent_ai_service.dart';
+import 'presentation/navigation/furniflow_navigation_shell.dart';
 import 'presentation/providers/ai_assistant_provider.dart';
 import 'presentation/providers/ai_chat_provider.dart';
 import 'presentation/providers/costing_provider.dart';
@@ -20,7 +21,7 @@ import 'presentation/providers/inventory_provider.dart';
 import 'presentation/providers/manufacturing_provider.dart';
 import 'presentation/providers/quality_provider.dart';
 import 'presentation/providers/sales_orders_provider.dart';
-import 'presentation/screens/dashboard/factory_dashboard_screen.dart';
+import 'presentation/providers/user_role_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +40,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => UserRoleProvider()),
         ChangeNotifierProvider(
           create: (_) => FactoryDashboardProvider(repository: repository),
         ),
@@ -87,17 +89,14 @@ class FurniFlowApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
       locale: localeProvider.locale,
-      supportedLocales: const [
-        Locale('ar'),
-        Locale('en'),
-      ],
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const FactoryDashboardScreen(),
+      home: const FurniFlowNavigationShell(),
     );
   }
 }

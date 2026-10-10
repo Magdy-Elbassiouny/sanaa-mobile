@@ -9,12 +9,15 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/sales_order.dart';
 import '../../providers/sales_orders_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/furniflow_drawer.dart';
 import '../../widgets/status_badge.dart';
 import 'create_order_screen.dart';
 import 'order_detail_screen.dart';
 
 class OrdersListScreen extends StatefulWidget {
-  const OrdersListScreen({super.key});
+  final bool showBackButton;
+
+  const OrdersListScreen({super.key, this.showBackButton = true});
 
   @override
   State<OrdersListScreen> createState() => _OrdersListScreenState();
@@ -37,24 +40,34 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
+      drawer: const FurniFlowDrawer(),
       appBar: FurniFlowAppBar(
         title: loc.text('total_orders'),
-        showBackButton: true,
+        showBackButton: widget.showBackButton,
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: isDark ? AppColors.darkButtonBg : AppColors.lightButtonBg,
-        foregroundColor: isDark ? AppColors.darkButtonFg : AppColors.lightButtonFg,
-        onPressed: () async {
-          final ordersProvider = context.read<SalesOrdersProvider>();
-          final res = await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
-          );
-          if (res == true) {
-            ordersProvider.loadOrders();
-          }
-        },
-        child: const Icon(Icons.add),
+      floatingActionButton: Container(
+        margin: EdgeInsets.only(bottom: widget.showBackButton ? 0 : 72),
+        child: FloatingActionButton(
+          backgroundColor: isDark
+              ? AppColors.darkButtonBg
+              : AppColors.lightButtonBg,
+          foregroundColor: isDark
+              ? AppColors.darkButtonFg
+              : AppColors.lightButtonFg,
+          onPressed: () async {
+            final ordersProvider = context.read<SalesOrdersProvider>();
+            final res = await Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
+            );
+            if (res == true) {
+              ordersProvider.loadOrders();
+            }
+          },
+          child: const Icon(Icons.add),
+        ),
       ),
       body: Column(
         children: [
@@ -109,34 +122,42 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
           Expanded(
             child: provider.isLoading
                 ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.woodPrimary),
+                    child: CircularProgressIndicator(
+                      color: AppColors.woodPrimary,
+                    ),
                   )
                 : provider.filteredOrders.isEmpty
-                    ? Center(
-                        child: Text(
-                          loc.text('no_data'),
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: provider.filteredOrders.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final order = provider.filteredOrders[index];
-                          return _buildOrderCard(
-                            context,
-                            order: order,
-                            isDark: isDark,
-                            isArabic: isArabic,
-                            loc: loc,
-                          );
-                        },
+                ? Center(
+                    child: Text(
+                      loc.text('no_data'),
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      top: 16,
+                      bottom: widget.showBackButton ? 16 : 96,
+                    ),
+                    itemCount: provider.filteredOrders.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final order = provider.filteredOrders[index];
+                      return _buildOrderCard(
+                        context,
+                        order: order,
+                        isDark: isDark,
+                        isArabic: isArabic,
+                        loc: loc,
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -228,7 +249,9 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
             if (order.customer?.city != null)
@@ -236,7 +259,9 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
                 order.customer!.city,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
               ),
             const SizedBox(height: 10),
@@ -250,15 +275,22 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
                       loc.text('total_price'),
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                     Text(
-                      Formatters.currency(order.totalAmount, isArabic: isArabic),
+                      Formatters.currency(
+                        order.totalAmount,
+                        isArabic: isArabic,
+                      ),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                   ],
@@ -270,15 +302,22 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
                       loc.text('due_date'),
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                     Text(
-                      Formatters.date(order.promisedDeliveryDate, isArabic: isArabic),
+                      Formatters.date(
+                        order.promisedDeliveryDate,
+                        isArabic: isArabic,
+                      ),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                   ],

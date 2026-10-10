@@ -13,7 +13,8 @@ class DatabaseTables {
   static const String tableCostLedgers = 'cost_ledgers';
   static const String tableChatMessages = 'chat_messages';
 
-  static const String createCustomersSql = '''
+  static const String createCustomersSql =
+      '''
     CREATE TABLE $tableCustomers (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -25,7 +26,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createProductsSql = '''
+  static const String createProductsSql =
+      '''
     CREATE TABLE $tableProducts (
       id TEXT PRIMARY KEY,
       sku TEXT UNIQUE NOT NULL,
@@ -40,7 +42,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createBomsSql = '''
+  static const String createBomsSql =
+      '''
     CREATE TABLE $tableBoms (
       id TEXT PRIMARY KEY,
       product_id TEXT NOT NULL,
@@ -52,7 +55,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createBomItemsSql = '''
+  static const String createBomItemsSql =
+      '''
     CREATE TABLE $tableBomItems (
       id TEXT PRIMARY KEY,
       bom_id TEXT NOT NULL,
@@ -67,7 +71,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createRawMaterialsSql = '''
+  static const String createRawMaterialsSql =
+      '''
     CREATE TABLE $tableRawMaterials (
       id TEXT PRIMARY KEY,
       code TEXT UNIQUE NOT NULL,
@@ -82,7 +87,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createSalesOrdersSql = '''
+  static const String createSalesOrdersSql =
+      '''
     CREATE TABLE $tableSalesOrders (
       id TEXT PRIMARY KEY,
       order_number TEXT UNIQUE NOT NULL,
@@ -98,7 +104,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createOrderItemsSql = '''
+  static const String createOrderItemsSql =
+      '''
     CREATE TABLE $tableOrderItems (
       id TEXT PRIMARY KEY,
       order_id TEXT NOT NULL,
@@ -111,7 +118,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createManufacturingOrdersSql = '''
+  static const String createManufacturingOrdersSql =
+      '''
     CREATE TABLE $tableManufacturingOrders (
       id TEXT PRIMARY KEY,
       mo_number TEXT UNIQUE NOT NULL,
@@ -131,7 +139,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createWorkOrdersSql = '''
+  static const String createWorkOrdersSql =
+      '''
     CREATE TABLE $tableWorkOrders (
       id TEXT PRIMARY KEY,
       mo_id TEXT NOT NULL,
@@ -146,7 +155,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createStockMovesSql = '''
+  static const String createStockMovesSql =
+      '''
     CREATE TABLE $tableStockMoves (
       id TEXT PRIMARY KEY,
       material_id TEXT NOT NULL,
@@ -161,7 +171,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createQualityChecksSql = '''
+  static const String createQualityChecksSql =
+      '''
     CREATE TABLE $tableQualityChecks (
       id TEXT PRIMARY KEY,
       mo_id TEXT NOT NULL,
@@ -176,7 +187,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createCostLedgersSql = '''
+  static const String createCostLedgersSql =
+      '''
     CREATE TABLE $tableCostLedgers (
       id TEXT PRIMARY KEY,
       mo_id TEXT NOT NULL,
@@ -188,7 +200,8 @@ class DatabaseTables {
     );
   ''';
 
-  static const String createChatMessagesSql = '''
+  static const String createChatMessagesSql =
+      '''
     CREATE TABLE IF NOT EXISTS $tableChatMessages (
       id TEXT PRIMARY KEY,
       text TEXT NOT NULL,

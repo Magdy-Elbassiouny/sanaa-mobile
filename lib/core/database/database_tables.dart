@@ -1,0 +1,189 @@
+class DatabaseTables {
+  static const String tableCustomers = 'customers';
+  static const String tableProducts = 'products';
+  static const String tableBoms = 'boms';
+  static const String tableBomItems = 'bom_items';
+  static const String tableRawMaterials = 'raw_materials';
+  static const String tableSalesOrders = 'sales_orders';
+  static const String tableOrderItems = 'order_items';
+  static const String tableManufacturingOrders = 'manufacturing_orders';
+  static const String tableWorkOrders = 'work_orders';
+  static const String tableStockMoves = 'stock_moves';
+  static const String tableQualityChecks = 'quality_checks';
+  static const String tableCostLedgers = 'cost_ledgers';
+
+  static const String createCustomersSql = '''
+    CREATE TABLE $tableCustomers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      city TEXT NOT NULL,
+      address TEXT,
+      customer_type TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createProductsSql = '''
+    CREATE TABLE $tableProducts (
+      id TEXT PRIMARY KEY,
+      sku TEXT UNIQUE NOT NULL,
+      name_ar TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      category TEXT NOT NULL,
+      wood_type TEXT NOT NULL,
+      dimensions TEXT NOT NULL,
+      base_price REAL NOT NULL,
+      image_url TEXT,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createBomsSql = '''
+    CREATE TABLE $tableBoms (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL,
+      version TEXT NOT NULL,
+      total_estimated_cost REAL NOT NULL,
+      notes TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      FOREIGN KEY (product_id) REFERENCES $tableProducts(id) ON DELETE CASCADE
+    );
+  ''';
+
+  static const String createBomItemsSql = '''
+    CREATE TABLE $tableBomItems (
+      id TEXT PRIMARY KEY,
+      bom_id TEXT NOT NULL,
+      material_name_ar TEXT NOT NULL,
+      material_name_en TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      standard_quantity REAL NOT NULL,
+      scrap_factor_percent REAL NOT NULL DEFAULT 0.0,
+      unit_cost REAL NOT NULL,
+      work_center TEXT NOT NULL,
+      FOREIGN KEY (bom_id) REFERENCES $tableBoms(id) ON DELETE CASCADE
+    );
+  ''';
+
+  static const String createRawMaterialsSql = '''
+    CREATE TABLE $tableRawMaterials (
+      id TEXT PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      name_ar TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      category TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      current_stock REAL NOT NULL DEFAULT 0.0,
+      min_threshold REAL NOT NULL DEFAULT 0.0,
+      average_cost REAL NOT NULL DEFAULT 0.0,
+      updated_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createSalesOrdersSql = '''
+    CREATE TABLE $tableSalesOrders (
+      id TEXT PRIMARY KEY,
+      order_number TEXT UNIQUE NOT NULL,
+      customer_id TEXT NOT NULL,
+      total_amount REAL NOT NULL,
+      advance_payment REAL NOT NULL,
+      remaining_balance REAL NOT NULL,
+      status TEXT NOT NULL,
+      order_date TEXT NOT NULL,
+      promised_delivery_date TEXT NOT NULL,
+      notes TEXT,
+      FOREIGN KEY (customer_id) REFERENCES $tableCustomers(id)
+    );
+  ''';
+
+  static const String createOrderItemsSql = '''
+    CREATE TABLE $tableOrderItems (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      quantity INTEGER NOT NULL,
+      unit_price REAL NOT NULL,
+      customization_notes TEXT,
+      FOREIGN KEY (order_id) REFERENCES $tableSalesOrders(id) ON DELETE CASCADE,
+      FOREIGN KEY (product_id) REFERENCES $tableProducts(id)
+    );
+  ''';
+
+  static const String createManufacturingOrdersSql = '''
+    CREATE TABLE $tableManufacturingOrders (
+      id TEXT PRIMARY KEY,
+      mo_number TEXT UNIQUE NOT NULL,
+      sales_order_id TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      bom_id TEXT NOT NULL,
+      quantity INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      target_date TEXT NOT NULL,
+      actual_completion_date TEXT,
+      estimated_cost REAL NOT NULL,
+      actual_cost REAL NOT NULL DEFAULT 0.0,
+      FOREIGN KEY (sales_order_id) REFERENCES $tableSalesOrders(id),
+      FOREIGN KEY (product_id) REFERENCES $tableProducts(id),
+      FOREIGN KEY (bom_id) REFERENCES $tableBoms(id)
+    );
+  ''';
+
+  static const String createWorkOrdersSql = '''
+    CREATE TABLE $tableWorkOrders (
+      id TEXT PRIMARY KEY,
+      mo_id TEXT NOT NULL,
+      step_number INTEGER NOT NULL,
+      work_center TEXT NOT NULL,
+      assigned_artisan TEXT,
+      status TEXT NOT NULL,
+      planned_hours REAL NOT NULL,
+      actual_hours REAL NOT NULL DEFAULT 0.0,
+      notes TEXT,
+      FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id) ON DELETE CASCADE
+    );
+  ''';
+
+  static const String createStockMovesSql = '''
+    CREATE TABLE $tableStockMoves (
+      id TEXT PRIMARY KEY,
+      material_id TEXT NOT NULL,
+      mo_id TEXT,
+      move_type TEXT NOT NULL,
+      quantity REAL NOT NULL,
+      cost_per_unit REAL NOT NULL,
+      timestamp TEXT NOT NULL,
+      recorded_by TEXT NOT NULL,
+      FOREIGN KEY (material_id) REFERENCES $tableRawMaterials(id),
+      FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id)
+    );
+  ''';
+
+  static const String createQualityChecksSql = '''
+    CREATE TABLE $tableQualityChecks (
+      id TEXT PRIMARY KEY,
+      mo_id TEXT NOT NULL,
+      work_order_id TEXT,
+      inspector_name TEXT NOT NULL,
+      result TEXT NOT NULL,
+      defect_code TEXT,
+      notes TEXT,
+      timestamp TEXT NOT NULL,
+      FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id),
+      FOREIGN KEY (work_order_id) REFERENCES $tableWorkOrders(id)
+    );
+  ''';
+
+  static const String createCostLedgersSql = '''
+    CREATE TABLE $tableCostLedgers (
+      id TEXT PRIMARY KEY,
+      mo_id TEXT NOT NULL,
+      cost_category TEXT NOT NULL,
+      amount REAL NOT NULL,
+      description TEXT,
+      timestamp TEXT NOT NULL,
+      FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id)
+    );
+  ''';
+}

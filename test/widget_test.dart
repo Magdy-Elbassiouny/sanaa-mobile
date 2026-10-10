@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:furniflow_ai/core/database/app_database.dart';
+import 'package:furniflow_ai/core/localization/locale_provider.dart';
+import 'package:furniflow_ai/core/theme/theme_provider.dart';
+import 'package:furniflow_ai/data/repositories/furniflow_repository_impl.dart';
+import 'package:furniflow_ai/main.dart';
+import 'package:furniflow_ai/presentation/providers/ai_assistant_provider.dart';
+import 'package:furniflow_ai/presentation/providers/costing_provider.dart';
+import 'package:furniflow_ai/presentation/providers/factory_dashboard_provider.dart';
+import 'package:furniflow_ai/presentation/providers/inventory_provider.dart';
+import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart';
+import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
+import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  late AppDatabase appDb;
+  late FurniFlowRepositoryImpl repository;
+
+  setUp(() async {
+    appDb = AppDatabase.instance;
+    final inMemDb = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) async {
+          await appDb.createTables(db);
+          await appDb.seedInitialFactoryData(db);
+        },
+      ),
+    );
+    appDb.setDatabaseForTesting(inMemDb);
+    repository = FurniFlowRepositoryImpl(appDatabase: appDb);
+  });
+
+  testWidgets('FurniFlow AI Factory Dashboard renders with approved metrics and UI elements',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => LocaleProvider()),
+          ChangeNotifierProvider(
+            create: (_) => FactoryDashboardProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => SalesOrdersProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => ManufacturingProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => InventoryProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => QualityProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => CostingProvider(repository: repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AiAssistantProvider(repository: repository),
+          ),
+        ],
+        child: const FurniFlowApp(),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Verify Factory Dashboard metrics rendered
+    expect(find.text('34'), findsOneWidget); // In Production
+    expect(find.text('128'), findsOneWidget); // Total Orders
+  });
+}

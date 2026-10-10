@@ -11,6 +11,7 @@ import '../screens/inventory/inventory_screen.dart';
 import '../screens/quality/quality_checks_screen.dart';
 import '../screens/costing/cost_analysis_screen.dart';
 import '../screens/ai_assistant/ai_insights_screen.dart';
+import '../screens/ai_assistant/ai_chat_assistant_screen.dart';
 import '../screens/settings/settings_screen.dart';
 
 class FurniFlowDrawer extends StatelessWidget {
@@ -152,6 +153,17 @@ class FurniFlowDrawer extends StatelessWidget {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const AiInsightsScreen()),
+                      );
+                    },
+                  ),
+                  _drawerItem(
+                    context,
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: loc.isArabic ? 'المساعد الذكي للأعمال' : 'AI Business Assistant',
+                    badgeText: 'AI',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
                       );
                     },
                   ),

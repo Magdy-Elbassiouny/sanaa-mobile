@@ -13,6 +13,7 @@ import '../../domain/entities/stock_move.dart';
 import '../../domain/entities/quality_check.dart';
 import '../../domain/entities/cost_ledger.dart';
 import '../../domain/entities/ai_insight.dart';
+import '../../domain/entities/chat_message.dart';
 import '../../domain/repositories/furniflow_repository.dart';
 
 class FurniFlowRepositoryImpl implements FurniFlowRepository {
@@ -716,5 +717,34 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         createdAt: DateTime.now().subtract(const Duration(hours: 12)),
       ),
     ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chat History Persistence
+  // ---------------------------------------------------------------------------
+  @override
+  Future<List<ChatMessage>> getChatHistory() async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableChatMessages,
+      orderBy: 'timestamp ASC',
+    );
+    return rows.map((r) => ChatMessage.fromMap(r)).toList();
+  }
+
+  @override
+  Future<void> saveChatMessage(ChatMessage message) async {
+    final db = await _db;
+    await db.insert(
+      DatabaseTables.tableChatMessages,
+      message.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> clearChatHistory() async {
+    final db = await _db;
+    await db.delete(DatabaseTables.tableChatMessages);
   }
 }

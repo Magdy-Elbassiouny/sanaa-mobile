@@ -11,6 +11,7 @@ class DatabaseTables {
   static const String tableStockMoves = 'stock_moves';
   static const String tableQualityChecks = 'quality_checks';
   static const String tableCostLedgers = 'cost_ledgers';
+  static const String tableChatMessages = 'chat_messages';
 
   static const String createCustomersSql = '''
     CREATE TABLE $tableCustomers (
@@ -184,6 +185,16 @@ class DatabaseTables {
       description TEXT,
       timestamp TEXT NOT NULL,
       FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id)
+    );
+  ''';
+
+  static const String createChatMessagesSql = '''
+    CREATE TABLE IF NOT EXISTS $tableChatMessages (
+      id TEXT PRIMARY KEY,
+      text TEXT NOT NULL,
+      is_user INTEGER NOT NULL,
+      timestamp TEXT NOT NULL,
+      metadata_json TEXT
     );
   ''';
 }

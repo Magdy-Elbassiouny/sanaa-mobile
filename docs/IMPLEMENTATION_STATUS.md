@@ -23,6 +23,7 @@
 | **Quality Control (QC)** | ✅ COMPLETE | Unit & UI Tested | Pass/Rework/Scrap logging, inspector sign-off, defect codes |
 | **Costing & Profitability Engine** | ✅ COMPLETE | Unit & UI Tested | Estimated BOM vs Actual Material, Labor, Overhead |
 | **AI Smart Operations Insights** | ✅ COMPLETE | Unit & UI Tested | Wood nesting optimizer, paint booth bottleneck, foam variance |
+| **AI Business Assistant Module** | ✅ COMPLETE | 12 Unit Tests | Conversational chat UI, offline intent recognition, SQLite data queries, role permission checks, conversation history, zero external secrets |
 
 ---
 
@@ -38,17 +39,31 @@ No issues found! (ran in 2.8s)
 ### 2. Automated Test Suite
 ```bash
 $ flutter test
-00:03 +9: All tests passed!
+00:08 +21: All tests passed!
 ```
-- `FurniFlow repository returns exact approved factory metrics` (Pass)
-- `Retrieves seeded products and calculates BOM costs with wood loss factor` (Pass)
-- `Creates a new Sales Order and auto-generates Manufacturing Order with 6 routing steps` (Pass)
-- `Updates Sales Order status lifecycle` (Pass)
-- `Records stock moves and automatically updates inventory current stock` (Pass)
-- `Records Quality Control inspection with Defect Code` (Pass)
-- `Records Cost Ledger entry and updates MO actual cost` (Pass)
-- `Generates specialized AI industrial insights for Damietta furniture manufacturing` (Pass)
-- `FurniFlow AI Factory Dashboard renders with approved metrics and UI elements` (Pass)
+- **Core Operations & Domain Logic (9 tests)**:
+  - `FurniFlow repository returns exact approved factory metrics` (Pass)
+  - `Retrieves seeded products and calculates BOM costs with wood loss factor` (Pass)
+  - `Creates a new Sales Order and auto-generates Manufacturing Order with 6 routing steps` (Pass)
+  - `Updates Sales Order status lifecycle` (Pass)
+  - `Records stock moves and automatically updates inventory current stock` (Pass)
+  - `Records Quality Control inspection with Defect Code` (Pass)
+  - `Records Cost Ledger entry and updates MO actual cost` (Pass)
+  - `Generates specialized AI industrial insights for Damietta furniture manufacturing` (Pass)
+  - `FurniFlow AI Factory Dashboard renders with approved metrics and UI elements` (Pass)
+- **AI Business Assistant Module (12 tests)**:
+  - `Verifies financial permission boundaries across demo roles` (Pass)
+  - `Verifies inventory permission boundaries across demo roles` (Pass)
+  - `Serializes and deserializes ChatMessage with metadata` (Pass)
+  - `Answers active orders query in Arabic and English` (Pass)
+  - `Answers delayed orders query in Arabic and English` (Pass)
+  - `Answers low materials query in Arabic and English` (Pass)
+  - `Restricts financial profit query if current role lacks financial permission` (Pass)
+  - `Identifies manufacturing bottleneck stage in Arabic and English` (Pass)
+  - `Returns top selling furniture models` (Pass)
+  - `Gracefully handles unsupported questions without inventing answers` (Pass)
+  - `Persists and clears chat messages in SQLite repository` (Pass)
+  - `AiChatProvider manages message dispatch and thinking state` (Pass)
 
 ---
 

@@ -37,7 +37,7 @@ class AppDatabase {
       dbPath = p.join(docDir.path, 'furniflow_factory.db');
     }
 
-    return await openDatabase(
+    final db = await openDatabase(
       dbPath,
       version: 1,
       onCreate: (db, version) async {
@@ -45,6 +45,9 @@ class AppDatabase {
         await seedInitialFactoryData(db);
       },
     );
+    // Ensure chat messages table exists if upgrading an existing db instance
+    await db.execute(DatabaseTables.createChatMessagesSql);
+    return db;
   }
 
   Future<void> createTables(Database db) async {
@@ -60,6 +63,7 @@ class AppDatabase {
     await db.execute(DatabaseTables.createStockMovesSql);
     await db.execute(DatabaseTables.createQualityChecksSql);
     await db.execute(DatabaseTables.createCostLedgersSql);
+    await db.execute(DatabaseTables.createChatMessagesSql);
   }
 
   Future<void> seedInitialFactoryData(Database db) async {

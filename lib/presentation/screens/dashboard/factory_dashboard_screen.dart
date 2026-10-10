@@ -15,6 +15,7 @@ import '../orders/order_detail_screen.dart';
 import '../manufacturing/manufacturing_orders_screen.dart';
 import '../inventory/inventory_screen.dart';
 import '../ai_assistant/ai_insights_screen.dart';
+import '../ai_assistant/ai_chat_assistant_screen.dart';
 
 class FactoryDashboardScreen extends StatefulWidget {
   const FactoryDashboardScreen({super.key});
@@ -42,6 +43,21 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       drawer: const FurniFlowDrawer(),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.woodPrimary,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+        label: Text(
+          isArabic ? 'المساعد الذكي' : 'AI Assistant',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+          );
+        },
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => dashboard.loadDashboardData(),
@@ -258,7 +274,19 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
             ),
           ],
         ),
-        const SizedBox(width: 8),
+        IconButton(
+          tooltip: isArabic ? 'مساعد الأعمال الذكي' : 'AI Business Assistant',
+          icon: Icon(
+            Icons.chat_bubble_outline_rounded,
+            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+            size: 21,
+          ),
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+            );
+          },
+        ),
         // Quick Theme & Locale Menu
         PopupMenuButton<String>(
           icon: Icon(

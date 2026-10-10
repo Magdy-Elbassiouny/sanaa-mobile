@@ -9,6 +9,7 @@ import '../entities/stock_move.dart';
 import '../entities/quality_check.dart';
 import '../entities/cost_ledger.dart';
 import '../entities/ai_insight.dart';
+import '../entities/chat_message.dart';
 
 abstract class FurniFlowRepository {
   // Customers
@@ -59,4 +60,9 @@ abstract class FurniFlowRepository {
 
   // AI Insights
   Future<List<AiInsight>> getAiInsights();
+
+  // Chat History
+  Future<List<ChatMessage>> getChatHistory();
+  Future<void> saveChatMessage(ChatMessage message);
+  Future<void> clearChatHistory();
 }

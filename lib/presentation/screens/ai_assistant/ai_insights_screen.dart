@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/ai_insight.dart';
 import '../../providers/ai_assistant_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import 'ai_chat_assistant_screen.dart';
 
 class AiInsightsScreen extends StatefulWidget {
   const AiInsightsScreen({super.key});
@@ -38,6 +39,17 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
       appBar: FurniFlowAppBar(
         title: loc.text('ai_insights'),
         showBackButton: true,
+        actions: [
+          IconButton(
+            tooltip: isArabic ? 'المساعد الذكي للأعمال' : 'AI Business Assistant',
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+              );
+            },
+          ),
+        ],
       ),
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.woodPrimary))
@@ -105,6 +117,66 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Chat Entry Banner
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AiChatAssistantScreen()),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkSurface : Colors.white,
+                        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                        border: Border.all(
+                          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 22,
+                            color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isArabic ? 'المساعد الذكي للأعمال (محادثة مباشرة)' : 'AI Business Assistant (Chat)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isArabic
+                                      ? 'اطرح أسئلة عن الأوامر المتأخرة، الخامات المنخفضة، والأرباح'
+                                      : 'Ask about delayed orders, low inventory & margins',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),

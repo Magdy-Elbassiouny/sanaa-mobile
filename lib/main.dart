@@ -11,7 +11,9 @@ import 'core/localization/locale_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'data/repositories/furniflow_repository_impl.dart';
+import 'data/services/local_rule_intent_ai_service.dart';
 import 'presentation/providers/ai_assistant_provider.dart';
+import 'presentation/providers/ai_chat_provider.dart';
 import 'presentation/providers/costing_provider.dart';
 import 'presentation/providers/factory_dashboard_provider.dart';
 import 'presentation/providers/inventory_provider.dart';
@@ -57,6 +59,12 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => AiAssistantProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AiChatProvider(
+            repository: repository,
+            aiService: LocalRuleIntentAiService(),
+          ),
         ),
       ],
       child: const FurniFlowApp(),

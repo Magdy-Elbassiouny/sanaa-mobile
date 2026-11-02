@@ -248,7 +248,7 @@ void main() {
         buildTestShell(initialRole: UserRole.productionSupervisor),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await waitForDashboardLoad(tester);
 
       // Navigate to More screen
       await tester.tap(find.byIcon(Icons.grid_view_rounded));

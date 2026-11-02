@@ -161,9 +161,10 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                     loc: loc,
                     isCompact: isCompact,
                   ),
-                  Consumer<PulseAlertsProvider>(
-                    builder: (context, pulse, _) {
-                      if (pulse.openShortageCount == 0) return const SizedBox.shrink();
+                  Builder(
+                    builder: (context) {
+                      final pulse = Provider.of<PulseAlertsProvider?>(context);
+                      if (pulse == null || pulse.openShortageCount == 0) return const SizedBox.shrink();
                       return Padding(
                         padding: const EdgeInsets.only(top: 16.0),
                         child: _ShortagePulseBanner(

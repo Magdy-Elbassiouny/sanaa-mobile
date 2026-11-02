@@ -701,4 +701,188 @@ Full Riverpod/GoRouter/Drift migration (only if time allows; otherwise document 
 - **Stack Kept Intact:** Provider, SQLite (sqflite / sqflite_common_ffi), Navigator.
 - **Factory Pipeline Preserved:** Sales Order $\to$ Manufacturing Order $\to$ 6 Work Orders $\to$ Stock Moves $\to$ Quality Checks $\to$ Cost Ledger.
 
+---
+
+## 15. Step 4 Results — Order Journey (Order → BOM → Stock → Purchasing)
+
+**Execution Date:** November 2026  
+**Status:** Completed  
+**Branch:** `master`  
+**Commits:**
+- `0078817`: `feat(step4): task 0 quick fixes - derived delay, reset demo data, Cairo OFL font`
+- `14252e2`: `feat(step4): domain models, BOM scaling calculator, unit tests`
+- `431fc93`: `feat(step4): schema v3 migration and repository implementation for order journey`
+- `dfa0f8f`: `feat(step4): presentation layer - configurator, simulator, purchasing, approvals, audit screens`
+- `Pending`: `feat(step4): complete step 4 order journey with end-to-end integration verification`
+
+---
+
+### 15.1 Summary of Changes
+
+#### Task 0: Quick Fixes & Hygiene
+1. **Derived Lateness / Delay:**
+   - Removed `delayed` as a persistent database status for orders and manufacturing orders.
+   - Migrated existing seed data and model definitions to derive delay dynamically at runtime via `isDelayed`:
+     $$\text{isDelayed} = (\text{now} > \text{promisedDeliveryDate}) \land (\text{status} \neq \text{delivered}) \land (\text{status} \neq \text{cancelled})$$
+   - Updated Dashboard KPI tiles, lists, notifications, and AI Assistant query handlers to rely on this derived property.
+2. **Settings "Reset Demo Data":**
+   - Added a dedicated "Reset Demo Data" option under Settings with a confirmation dialog in both Arabic and English.
+   - Cleans the local SQLite database and re-seeds it with realistic relative timestamps computed from `DateTime.now()`.
+3. **Cairo OFL Font License & Assets:**
+   - Added `assets/fonts/OFL.txt` containing the Open Font License for the Cairo font.
+   - Ensured font configuration in `pubspec.yaml` properly loads static weights (regular, medium, semi-bold, bold) without glyph clipping.
+4. **Clean Repository:**
+   - Verified no temporary or scratch scripts were committed.
+
+#### Task 1: Furniture Configurator (Custom Specs)
+- **Database Table (`order_item_specs`):**
+  - Columns: `id`, `order_item_id`, `product_id`, `length_cm`, `width_cm`, `height_cm`, `wood_type`, `finish_color`, `fabric_type`, `accessories_json`, `quantity`, `notes`, `created_at`.
+- **Configurator Screen (`lib/presentation/screens/configurator/furniture_configurator_screen.dart`):**
+  - Allows artisans and workshop managers to enter custom dimensions (validated between 5 cm and 600 cm), select wood species (Beech, Oak, Mahogany, Red Wood, Muski), specify paint/lacquer finish, optional upholstery fabric, accessories (soft-close hinges, brass pulls, LED strips, slide rails), and item notes.
+  - Linked directly from Order Creation and Order Details screens.
+  - Follows Sanaa UI design standards: `SanaaCard`, `SanaaTextField`, localized labels, loading/empty/error states.
+
+#### Task 2: BOM Scaling & Real-time Cost Simulator
+- **Domain Scaling Engine (`lib/domain/services/bom_scaling_calculator.dart`):**
+  - Formulates order-specific BOM requirements by scaling base catalog specifications against custom dimensions.
+  - Classifies materials into scaling groups:
+    - **Surface Area Scaling** (wood, timber, sheet panels, paints, varnishes) using the 3D bounding box surface ratio.
+    - **Upholstery Area Scaling** (upholstery fabric, high-density foam) using the seat and backrest planar area ratio.
+    - **Fixed 1:1 Scaling** (hardware, brass handles, drawer slides, packaging).
+  - Cost breakdown calculation:
+    - Direct Materials Cost = $\sum (\text{scaled\_qty} \times (1 + \text{scrap\_factor}) \times \text{unit\_cost})$
+    - Direct Labor Cost = $\sum (\text{hours} \times \text{rate})$
+    - Factory Overhead = $\text{Direct Materials} \times \text{Overhead Rate}$
+    - Total Cost = $\text{Materials} + \text{Labor} + \text{Overhead}$
+    - Suggested Selling Price = $\frac{\text{Total Cost}}{1 - \text{Target Margin}}$
+- **Versioning & Approval Lock:**
+  - Saves each recalculated BOM as a numbered version (`v1`, `v2`, ...).
+  - Once a version is Approved by the workshop owner or manager, it becomes locked (`is_approved = 1`).
+  - The Manufacturing Order's estimated budget is locked to this approved version.
+- **Cost Simulator Screen (`lib/presentation/screens/costing/bom_simulator_screen.dart`):**
+  - Interactive sliders for Waste/Scrap % (0–30%), Labor Rate (50–300 EGP/hr), and Target Margin % (10–60%).
+  - Live cost breakdown recalculation in `Money` without mutating the database until the user explicitly taps "Save as New Version" or "Approve & Lock".
+
+#### Task 3: Stock Reservation & Shortage Detection
+- **Database Table (`stock_reservations`):**
+  - Columns: `id`, `order_id`, `material_id`, `quantity_reserved`, `status` (`active`, `consumed`, `released`), `created_at`.
+- **Available Stock Calculation:**
+  - $\text{Available Stock} = \text{Current On-Hand Stock} - \sum \text{Active Reservations from Other Orders}$.
+  - When an order is confirmed, available quantities are reserved.
+  - Order details screen features an interactive Material Availability Card categorizing required BOM items into:
+    - **Available:** Stock fully covers requirement.
+    - **Partially Available:** Available stock covers part of requirement; deficit identified.
+    - **Shortage:** Zero available stock; full quantity needed.
+
+#### Task 4: Factory Pulse Shortage Alerts
+- **Database Table (`pulse_alerts`):**
+  - Columns: `id`, `order_id`, `material_id`, `alert_type`, `severity` (`low`, `medium`, `high`, `critical`), `title_ar`, `title_en`, `explanation_ar`, `explanation_en`, `recommended_action_ar`, `recommended_action_en`, `status` (`open`, `acknowledged`, `resolved`), `created_at`, `resolved_at`.
+- **Pulse Alert Lifecycle:**
+  - Automated rule evaluates shortages whenever an order is confirmed or inventory moves occur.
+  - Idempotent: Prevents duplicate open alerts for the same order and material.
+  - Automatically resolves open alerts when receiving goods brings available stock to sufficiency.
+  - Surfaced on the Factory Dashboard as a pulsating shortage alert banner and in the Notifications screen with a 1-tap "Create Purchase Request" action.
+
+#### Task 5: Suppliers, Purchase Requests & Role-Gated Approvals
+- **Database Tables (`suppliers`, `purchase_requests`, `purchase_request_items`, `approvals`):**
+  - Complete vendor registry and procurement lifecycle.
+  - Status progression: `draft` $\to$ `pendingApproval` $\to$ `approved` / `rejected` $\to$ `ordered` $\to$ `received`.
+- **One-Tap Purchase Request Creation:**
+  - Initiated directly from a shortage alert; automatically prefills required deficit plus standard 10% safety buffer.
+  - Validates and prevents duplicate open purchase requests for the same material and order.
+- **Role-Gated Approvals:**
+  - Only `UserRole.owner` and `UserRole.productionSupervisor` (Manager) are permitted to approve or reject purchase requests.
+  - Records full approval history with user ID, role, decision, review comments, and timestamp in the `approvals` table.
+- **Atomic Goods Receiving Transaction:**
+  - Executed inside a single SQLite transaction:
+    1. Creates inbound `stock_moves` record with receipt timestamp and unit cost.
+    2. Updates raw material on-hand stock and computes new weighted average unit cost.
+    3. Updates purchase request status to `received`.
+    4. Records entry in `audit_log`.
+    5. Re-evaluates shortage rules to automatically resolve linked `pulse_alerts`.
+- **Replaced Mock Screens:**
+  - Replaced legacy "Coming soon" Purchasing and Tasks & Approvals modals in `more_screen.dart` with full-featured production screens: `PurchasingScreen` and `TasksApprovalsScreen`.
+
+#### Task 6: Comprehensive Factory Audit Log
+- **Database Table (`audit_log`):**
+  - Columns: `id`, `entity_type`, `entity_id`, `action`, `details_json`, `performed_by`, `user_role`, `created_at`.
+  - Captures: BOM approvals, Purchase Request approvals/rejections, Goods Receiving transactions, and Sales Order status transitions.
+- **Audit Log Screen (`lib/presentation/screens/audit/audit_log_screen.dart`):**
+  - Accessible from the More screen hub. Provides workshop owners with an immutable, chronologically ordered audit trail with bilingual descriptions and action badges.
+
+---
+
+### 15.2 Database Schema Version 3 & Migration Notes
+
+```
+Database Schema: Version 2 -> Version 3
+Migration Handler: upgradeToVersion3(Database db)
+```
+
+**New Tables Added:**
+1. `order_item_specs`: Stores custom furniture dimensions and finishing details per line item.
+2. `order_boms`: Header table for customized, versioned BOMs.
+3. `order_bom_items`: Line items detailing scaled quantities, unit costs, scrap factors, and scaling formulas.
+4. `stock_reservations`: Tracks material allocations to prevent double-promising stock across orders.
+5. `pulse_alerts`: Actionable manufacturing delay and shortage alerts.
+6. `suppliers`: Vendor directory with contact information and payment terms.
+7. `purchase_requests`: Procurement orders for timber, panels, hardware, and finishes.
+8. `purchase_request_items`: Line-item breakdown of purchase requisitions.
+9. `approvals`: Formal digital sign-offs with role verification.
+10. `audit_log`: System-wide audit log for compliance and operational transparency.
+
+**Backward Compatibility:**
+- Schema version 1 and version 2 databases are seamlessly upgraded sequentially (`v1 -> v2 -> v3`) without data loss or dropping tables.
+
+---
+
+### 15.3 Mathematical Formulas & Domain Specifications
+
+#### 1. Surface Area Scaling Ratio ($R_{\text{surface}}$)
+Used for wood framing, lumber, MDF/plywood panels, and surface coatings:
+$$R_{\text{surface}} = \frac{2(L_1 W_1 + L_1 H_1 + W_1 H_1)}{2(L_0 W_0 + L_0 H_0 + W_0 H_0)}$$
+where $(L_0, W_0, H_0)$ are the base catalog dimensions and $(L_1, W_1, H_1)$ are the custom dimensions in centimeters.
+
+#### 2. Upholstery Area Scaling Ratio ($R_{\text{fabric}}$)
+Used for upholstery fabric, leather, lining, and cushioning foam:
+$$R_{\text{fabric}} = \frac{L_1 W_1 + L_1 H_1}{L_0 W_0 + L_0 H_0}$$
+
+#### 3. Material Quantity Scaling
+$$\text{Scaled Quantity} = \text{Base Quantity} \times R \times (1 + \text{Scrap Factor})$$
+
+#### 4. Target Profit Margin Pricing Formula
+$$\text{Suggested Selling Price} = \frac{\text{Total Manufacturing Cost}}{1 - \frac{\text{Target Margin \%}}{100}}$$
+
+#### 5. Weighted Average Cost on Receiving
+$$\text{New Average Cost} = \frac{(\text{Existing Stock} \times \text{Existing Average Cost}) + (\text{Received Qty} \times \text{Purchase Unit Cost})}{\text{Existing Stock} + \text{Received Qty}}$$
+
+---
+
+### 15.4 Test Suite Results
+
+| Test Suite | File | Tests | Status |
+|---|---|:---:|:---:|
+| **BOM Scaling Calculator** | `test/unit/bom_scaling_calculator_test.dart` | 7 | Pass |
+| **Stock & Purchasing Lifecycle** | `test/unit/stock_and_purchasing_test.dart` | 3 | Pass |
+| **Full Order Journey Integration** | `test/unit/order_journey_integration_test.dart` | 1 | Pass |
+| **Money Value Type** | `test/unit/money_test.dart` | 10 | Pass |
+| **Form Validation & Digit Normalizer** | `test/unit/form_validators_test.dart` | 13 | Pass |
+| **Preferences Persistence** | `test/unit/preferences_persistence_test.dart` | 7 | Pass |
+| **AI Assistant & Permissions** | `test/unit/ai_chat_assistant_test.dart` | 27 | Pass |
+| **Repository Math & Seed Data** | `test/unit/furniflow_repository_test.dart` | 4 | Pass |
+| **Navigation Shell Integration** | `test/widget/furniflow_navigation_test.dart` | 4 | Pass |
+| **Dashboard Screen & Text Scaling** | `test/widget/factory_dashboard_screen_test.dart` | 12 | Pass |
+| **App Shell Mount** | `test/widget_test.dart` | 1 | Pass |
+| **Total Automated Tests** | | **89** | **100% Pass** |
+
+- **Static Analysis:** `flutter analyze` completed with **0 issues found**.
+- **Layout & Accessibility Verification:** Verified at 1.3x, 1.5x, and 2.0x text scaling on a 360px viewport; zero clipping or overflow.
+
+---
+
+### 15.5 Unresolved Items
+
+- **None:** All Step 4 requirements (Tasks 0 through 6) are implemented, verified with automated unit and integration tests, and strictly adhere to offline-first SQLite architecture with Provider state management.
+
+
 

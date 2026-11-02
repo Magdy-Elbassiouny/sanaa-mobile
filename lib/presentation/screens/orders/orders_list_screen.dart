@@ -8,9 +8,13 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/sales_order.dart';
 import '../../providers/sales_orders_provider.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/error_state_widget.dart';
 import '../../widgets/furniflow_app_bar.dart';
 import '../../widgets/furniflow_drawer.dart';
-import '../../widgets/status_badge.dart';
+import '../../widgets/loading_skeleton.dart';
+import '../../widgets/sanaa_card.dart';
+import '../../widgets/status_chip.dart';
 import 'create_order_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -121,21 +125,43 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
           // Orders List
           Expanded(
             child: provider.isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.woodPrimary,
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: LoadingSkeleton.list(count: 4, itemHeight: 110),
+                  )
+                : provider.errorMessage != null
+                ? Center(
+                    child: ErrorStateWidget(
+                      message: provider.errorMessage!,
+                      onRetry: () => provider.loadOrders(),
                     ),
                   )
                 : provider.filteredOrders.isEmpty
-                ? Center(
-                    child: Text(
-                      loc.text('no_data'),
-                      style: TextStyle(
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
+                ? EmptyStateWidget(
+                    icon: Icons.receipt_long_outlined,
+                    title: isArabic ? 'لا توجد طلبيات' : 'No Orders Found',
+                    message: provider.searchQuery.isNotEmpty
+                        ? (isArabic
+                            ? 'لا توجد طلبيات مطابقة للبحث'
+                            : 'No orders match your search criteria')
+                        : (isArabic
+                            ? 'لم يتم تسجيل أي طلبية بعد في الورشة'
+                            : 'No manufacturing orders registered yet'),
+                    actionLabel: provider.searchQuery.isEmpty
+                        ? (isArabic ? 'إضافة طلب جديد' : 'New Order')
+                        : null,
+                    onAction: provider.searchQuery.isEmpty
+                        ? () async {
+                            final res = await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const CreateOrderScreen(),
+                              ),
+                            );
+                            if (res == true) {
+                              provider.loadOrders();
+                            }
+                          }
+                        : null,
                   )
                 : ListView.separated(
                     padding: EdgeInsets.only(
@@ -208,7 +234,7 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
     required bool isArabic,
     required AppLocalizations loc,
   }) {
-    return InkWell(
+    return SanaaCard(
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -216,116 +242,106 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
           ),
         );
       },
-      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  order.orderNumber,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
-                  ),
-                ),
-                StatusBadge(status: order.status, isArabic: isArabic),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              order.customer?.name ?? loc.text('customer'),
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-              ),
-            ),
-            if (order.customer?.city != null)
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
               Text(
-                order.customer!.city,
+                order.orderNumber,
                 style: TextStyle(
-                  fontSize: 12,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
                 ),
               ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.text('total_price'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                    Text(
-                      Formatters.currency(
-                        order.totalAmount,
-                        isArabic: isArabic,
-                      ),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      loc.text('due_date'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                    Text(
-                      Formatters.date(
-                        order.promisedDeliveryDate,
-                        isArabic: isArabic,
-                      ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              StatusChip.order(order.status, isArabic: isArabic),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            order.customer?.name ?? loc.text('customer'),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
-          ],
-        ),
+          ),
+          if (order.customer?.city != null)
+            Text(
+              order.customer!.city,
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    loc.text('total_price'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                  Text(
+                    Formatters.currency(
+                      order.totalAmount,
+                      isArabic: isArabic,
+                    ),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    loc.text('due_date'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                  Text(
+                    Formatters.date(
+                      order.promisedDeliveryDate,
+                      isArabic: isArabic,
+                    ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

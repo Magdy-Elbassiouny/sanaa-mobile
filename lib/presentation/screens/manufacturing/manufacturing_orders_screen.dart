@@ -9,8 +9,12 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/manufacturing_order.dart';
 import '../../../domain/entities/work_order.dart';
 import '../../providers/manufacturing_provider.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/error_state_widget.dart';
 import '../../widgets/furniflow_app_bar.dart';
 import '../../widgets/furniflow_drawer.dart';
+import '../../widgets/loading_skeleton.dart';
+import '../../widgets/status_chip.dart';
 
 class ManufacturingOrdersScreen extends StatefulWidget {
   final bool showBackButton;
@@ -48,11 +52,27 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
         showBackButton: widget.showBackButton,
       ),
       body: provider.isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: LoadingSkeleton.list(count: 3, itemHeight: 180),
+            )
+          : provider.errorMessage != null
+          ? Center(
+              child: ErrorStateWidget(
+                message: provider.errorMessage!,
+                onRetry: () => provider.loadManufacturingOrders(),
+              ),
             )
           : provider.manufacturingOrders.isEmpty
-          ? Center(child: Text(loc.text('no_data')))
+          ? EmptyStateWidget(
+              icon: Icons.precision_manufacturing_outlined,
+              title: isArabic
+                  ? 'لا توجد أوامر تصنيع'
+                  : 'No Manufacturing Orders',
+              message: isArabic
+                  ? 'لم يتم تشغيل أي أوامر تصنيع حالياً'
+                  : 'No manufacturing orders currently in progress',
+            )
           : ListView.separated(
               padding: EdgeInsets.only(
                 left: 16,
@@ -124,24 +144,7 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusInProgress.withAlpha(30),
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusXs),
-                  ),
-                  child: Text(
-                    mo.status.localized(isArabic),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.statusInProgress,
-                    ),
-                  ),
-                ),
+                StatusChip.mo(mo.status, isArabic: isArabic),
               ],
             ),
           ),
@@ -280,21 +283,7 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
           ),
           InkWell(
             onTap: () => _showAdvanceStepDialog(context, wo, isArabic),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: stepColor.withAlpha(20),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                wo.status.localized(isArabic),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: stepColor,
-                ),
-              ),
-            ),
+            child: StatusChip.workOrder(wo.status, isArabic: isArabic),
           ),
         ],
       ),

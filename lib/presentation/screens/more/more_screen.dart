@@ -5,16 +5,21 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../domain/entities/customer.dart';
-import '../../../domain/entities/product.dart';
+import '../../../domain/entities/ai_insight.dart';
 import '../../../domain/entities/user_role.dart';
 import '../../navigation/furniflow_navigation_shell.dart';
 import '../../providers/ai_assistant_provider.dart';
 import '../../providers/ai_chat_provider.dart';
 import '../../providers/factory_dashboard_provider.dart';
+import '../../providers/more_hub_provider.dart';
 import '../../providers/user_role_provider.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/error_state_widget.dart';
 import '../../widgets/furniflow_app_bar.dart';
 import '../../widgets/furniflow_drawer.dart';
+import '../../widgets/loading_skeleton.dart';
+import '../../widgets/sanaa_card.dart';
+import '../../widgets/status_chip.dart';
 import '../ai_assistant/ai_chat_assistant_screen.dart';
 import '../ai_assistant/ai_insights_screen.dart';
 import '../costing/cost_analysis_screen.dart';
@@ -786,8 +791,7 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    final dashboard = context.read<FactoryDashboardProvider?>();
-    final repository = dashboard?.repository;
+    context.read<MoreHubProvider>().loadConfiguratorProducts();
 
     showModalBottomSheet(
       context: context,
@@ -801,15 +805,36 @@ class MoreScreen extends StatelessWidget {
         maxChildSize: 0.9,
         minChildSize: 0.4,
         expand: false,
-        builder: (_, scroll) => FutureBuilder<List<Product>>(
-          future: repository?.getProducts() ?? Future.value([]),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.woodPrimary),
+        builder: (_, scroll) => Consumer<MoreHubProvider>(
+          builder: (context, hub, _) {
+            if (hub.isLoadingProducts) {
+              return const Padding(
+                padding: EdgeInsets.all(20),
+                child: LoadingSkeleton(height: 200),
               );
             }
-            final products = snapshot.data ?? [];
+            if (hub.productsError != null) {
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: ErrorStateWidget(
+                  errorMessage: hub.productsError!,
+                  onRetry: () => hub.loadConfiguratorProducts(),
+                ),
+              );
+            }
+            final products = hub.products;
+            if (products.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: EmptyStateWidget(
+                  icon: Icons.category_outlined,
+                  title: isArabic ? 'لا توجد منتجات مسجلة' : 'No Products Found',
+                  message: isArabic
+                      ? 'لم يتم العثور على منتجات في قاعدة البيانات المحلية.'
+                      : 'No products registered in local database.',
+                ),
+              );
+            }
             return ListView(
               controller: scroll,
               padding: const EdgeInsets.all(20),
@@ -855,8 +880,8 @@ class MoreScreen extends StatelessWidget {
                   ),
                   child: Text(
                     isArabic
-                        ? 'مواصفات قياسية من قاعدة البيانات المحلية — أداة التهيئة البارامترية المخصصة (3D Configurator) مجدولة للمرحلة 3'
-                        : 'Standard catalog specifications from local SQLite database — Custom parametric 3D configurator is scheduled for Phase 3',
+                        ? 'مواصفات قياسية من قاعدة البيانات المحلية — أداة التهيئة للمقاسات والمواصفات الخاصة قيد التطوير'
+                        : 'Standard catalog specifications from local SQLite database — Custom dimensions & specs configurator in development',
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark
@@ -867,17 +892,75 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 for (final prod in products) ...[
-                  _buildCatalogCard(
-                    title: isArabic ? prod.nameAr : prod.nameEn,
-                    sku: prod.sku,
-                    price: Formatters.currency(
-                      prod.basePrice,
-                      isArabic: isArabic,
+                  SanaaCard(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isArabic ? prod.nameAr : prod.nameEn,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.lightTextPrimary,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              Formatters.currency(
+                                prod.basePrice,
+                                isArabic: isArabic,
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: isDark
+                                    ? AppColors.woodLight
+                                    : AppColors.woodPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${prod.woodType} • ${prod.dimensions}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.darkBorder
+                                : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            prod.sku,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    timber: '${prod.woodType} • ${prod.dimensions}',
-                    isDark: isDark,
                   ),
-                  const SizedBox(height: 10),
                 ],
               ],
             );
@@ -887,72 +970,12 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCatalogCard({
-    required String title,
-    required String sku,
-    required String price,
-    required String timber,
-    required bool isDark,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                price,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: AppColors.statusPending,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'SKU: $sku • $timber',
-            style: TextStyle(
-              fontSize: 11,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showCustomersDirectoryModal(
     BuildContext context,
     bool isDark,
     bool isArabic,
   ) {
-    final dashboard = context.read<FactoryDashboardProvider?>();
-    final repository = dashboard?.repository;
+    context.read<MoreHubProvider>().loadCustomers();
 
     showModalBottomSheet(
       context: context,
@@ -966,15 +989,36 @@ class MoreScreen extends StatelessWidget {
         maxChildSize: 0.9,
         minChildSize: 0.4,
         expand: false,
-        builder: (_, scroll) => FutureBuilder<List<Customer>>(
-          future: repository?.getCustomers() ?? Future.value([]),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.woodPrimary),
+        builder: (_, scroll) => Consumer<MoreHubProvider>(
+          builder: (context, hub, _) {
+            if (hub.isLoadingCustomers) {
+              return const Padding(
+                padding: EdgeInsets.all(20),
+                child: LoadingSkeleton(height: 200),
               );
             }
-            final customers = snapshot.data ?? [];
+            if (hub.customersError != null) {
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: ErrorStateWidget(
+                  errorMessage: hub.customersError!,
+                  onRetry: () => hub.loadCustomers(),
+                ),
+              );
+            }
+            final customers = hub.customers;
+            if (customers.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: EmptyStateWidget(
+                  icon: Icons.people_outline_rounded,
+                  title: isArabic ? 'لا يوجد عملاء مسجلين' : 'No Customers Found',
+                  message: isArabic
+                      ? 'لم يتم العثور على عملاء مسجلين في قاعدة البيانات المحلية.'
+                      : 'No clients registered in local database.',
+                ),
+              );
+            }
             return ListView(
               controller: scroll,
               padding: const EdgeInsets.all(20),
@@ -1020,20 +1064,9 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 for (final cust in customers) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
+                  SanaaCard(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkBackground
-                          : AppColors.lightBackground,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1051,27 +1084,11 @@ class MoreScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.woodPillDark
-                                    : AppColors.woodPillLight,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                cust.customerType,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? AppColors.woodLight
-                                      : AppColors.woodPrimary,
-                                ),
-                              ),
+                            StatusChip(
+                              label: cust.customerType,
+                              color: isDark
+                                  ? AppColors.woodLight
+                                  : AppColors.woodPrimary,
                             ),
                           ],
                         ),
@@ -1209,10 +1226,7 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    final dashboard = context.read<FactoryDashboardProvider?>();
-    final delayedCount = dashboard?.delayedOrdersCount ?? 0;
-    final lowStockCount = dashboard?.lowStockMaterialsCount ?? 0;
-    final totalAlerts = delayedCount + lowStockCount;
+    context.read<MoreHubProvider>().loadNotifications();
 
     showModalBottomSheet(
       context: context,
@@ -1221,193 +1235,141 @@ class MoreScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      builder: (ctx) => Consumer<MoreHubProvider>(
+        builder: (context, hub, _) {
+          final alerts = hub.notifications;
+          final totalAlerts = alerts.length;
+
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  Icons.notifications_active_rounded,
-                  color: totalAlerts > 0
-                      ? AppColors.statusPending
-                      : (isDark ? AppColors.woodLight : AppColors.woodPrimary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    isArabic
-                        ? 'مركز الإشعارات والتنبيهات الميدانية'
-                        : 'Shop Floor Alert Feed',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: isDark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.lightTextPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (totalAlerts == 0) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkBackground
-                      : AppColors.lightBackground,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
+                Row(
                   children: [
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: AppColors.statusCompleted,
+                    Icon(
+                      Icons.notifications_active_rounded,
+                      color: totalAlerts > 0
+                          ? AppColors.statusPending
+                          : (isDark ? AppColors.woodLight : AppColors.woodPrimary),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         isArabic
-                            ? 'جميع مؤشرات المصنع طبيعية — لا توجد طلبات متأخرة أو خامات منخفضة الرصيد حالياً.'
-                            : 'All shop floor metrics normal — no delayed orders or low inventory alerts.',
+                            ? 'مركز الإشعارات والتنبيهات الميدانية'
+                            : 'Shop Floor Alert Feed',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
                           color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ] else ...[
-              if (lowStockCount > 0)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusRework.withAlpha(isDark ? 40 : 25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.statusRework.withAlpha(100),
+                const SizedBox(height: 16),
+                if (hub.isLoadingNotifications) ...[
+                  const LoadingSkeleton(height: 120),
+                ] else if (hub.notificationsError != null) ...[
+                  ErrorStateWidget(
+                    errorMessage: hub.notificationsError!,
+                    onRetry: () => hub.loadNotifications(),
+                  ),
+                ] else if (totalAlerts == 0) ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkBackground
+                          : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.statusCompleted,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            isArabic
+                                ? 'جميع مؤشرات المصنع طبيعية — لا توجد طلبات متأخرة أو خامات منخفضة الرصيد حالياً.'
+                                : 'All shop floor metrics normal — no delayed orders or low inventory alerts.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.inventory_2_rounded,
-                        color: AppColors.statusRework,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isArabic
-                                  ? 'تنبيه مخزون: $lowStockCount خامات قاربت على النفاد'
-                                  : 'Inventory: $lowStockCount materials below safety threshold',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                ] else ...[
+                  for (final alert in alerts) ...[
+                    SanaaCard(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      borderColor: alert.type == AiInsightType.deliveryDelayRisk
+                          ? AppColors.statusPending.withAlpha(120)
+                          : AppColors.statusRework.withAlpha(120),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            alert.type == AiInsightType.deliveryDelayRisk
+                                ? Icons.warning_amber_rounded
+                                : Icons.inventory_2_rounded,
+                            color: alert.type == AiInsightType.deliveryDelayRisk
+                                ? AppColors.statusPending
+                                : AppColors.statusRework,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  alert.localizedTitle(isArabic),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  alert.localizedDescription(isArabic),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              isArabic
-                                  ? 'توجد خامات بلغت حد إعادة الطلب الأدنى أو أقل.'
-                                  : 'Stock levels reached minimum threshold. Action needed.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          FurniFlowNavigationShell.switchToTab(context, 3);
-                        },
-                        child: Text(isArabic ? 'المخزن' : 'View'),
-                      ),
-                    ],
-                  ),
-                ),
-              if (delayedCount > 0)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusPending.withAlpha(isDark ? 40 : 25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.statusPending.withAlpha(100),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        color: AppColors.statusPending,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isArabic
-                                  ? 'تنبيه تأخير: $delayedCount طلب تجاوز موعد التسليم'
-                                  : 'Delay: $delayedCount order past promised delivery date',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              isArabic
-                                  ? 'يرجى مراجعة قائمة الطلبات المتأخرة لتحديث جدول الشحن.'
-                                  : 'Please review delayed orders list to update dispatch schedule.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          FurniFlowNavigationShell.switchToTab(context, 1);
-                        },
-                        child: Text(isArabic ? 'الطلبات' : 'View'),
-                      ),
-                    ],
-                  ),
+                  ],
+                ],
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(isArabic ? 'إغلاق' : 'Close'),
                 ),
-            ],
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(isArabic ? 'إغلاق' : 'Close'),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

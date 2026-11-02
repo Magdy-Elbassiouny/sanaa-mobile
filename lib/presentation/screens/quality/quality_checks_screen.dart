@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_dimensions.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/quality_check.dart';
 import '../../providers/quality_provider.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/error_state_widget.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/loading_skeleton.dart';
+import '../../widgets/sanaa_card.dart';
+import '../../widgets/status_chip.dart';
 
 class QualityChecksScreen extends StatefulWidget {
   const QualityChecksScreen({super.key});
@@ -52,11 +56,27 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
         child: const Icon(Icons.add),
       ),
       body: provider.isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: LoadingSkeleton.list(count: 4, itemHeight: 100),
+            )
+          : provider.errorMessage != null
+          ? Center(
+              child: ErrorStateWidget(
+                message: provider.errorMessage!,
+                onRetry: () => provider.loadQualityChecks(),
+              ),
             )
           : provider.checks.isEmpty
-          ? Center(child: Text(loc.text('no_data')))
+          ? EmptyStateWidget(
+              icon: Icons.fact_check_outlined,
+              title: isArabic ? 'لا توجد فحوصات جودة' : 'No Quality Checks',
+              message: isArabic
+                  ? 'لم يتم تسجيل أي فحص جودة حتى الآن'
+                  : 'No quality control inspections recorded yet',
+              actionLabel: isArabic ? 'إضافة فحص جديد' : 'New Inspection',
+              onAction: () => _showAddQcDialog(context, isArabic, loc),
+            )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: provider.checks.length,
@@ -80,28 +100,8 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
     required bool isDark,
     required bool isArabic,
   }) {
-    Color resColor;
-    switch (check.result) {
-      case QcResult.passed:
-        resColor = AppColors.statusCompleted;
-        break;
-      case QcResult.rework:
-        resColor = AppColors.statusPending;
-        break;
-      case QcResult.rejected:
-        resColor = AppColors.statusRework;
-        break;
-    }
-
-    return Container(
+    return SanaaCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -118,24 +118,7 @@ class _QualityChecksScreenState extends State<QualityChecksScreen> {
                       : AppColors.lightTextPrimary,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: resColor.withAlpha(20),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusXs),
-                ),
-                child: Text(
-                  check.result.localized(isArabic),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: resColor,
-                  ),
-                ),
-              ),
+              StatusChip.qc(check.result, isArabic: isArabic),
             ],
           ),
           if (check.notes != null && check.notes!.isNotEmpty) ...[

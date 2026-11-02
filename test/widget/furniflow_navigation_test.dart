@@ -18,6 +18,7 @@ import 'package:furniflow_ai/presentation/providers/costing_provider.dart';
 import 'package:furniflow_ai/presentation/providers/factory_dashboard_provider.dart';
 import 'package:furniflow_ai/presentation/providers/inventory_provider.dart';
 import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart';
+import 'package:furniflow_ai/presentation/providers/more_hub_provider.dart';
 import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
 import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
 import 'package:furniflow_ai/presentation/providers/user_role_provider.dart';
@@ -39,7 +40,7 @@ void main() {
     currentDb = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: (db, version) async {
           await appDb.createTables(db);
           await appDb.seedInitialFactoryData(db);
@@ -87,6 +88,9 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (_) => AiAssistantProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => MoreHubProvider(repository: repository),
         ),
       ],
       child: const FurniFlowApp(),

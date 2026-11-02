@@ -19,6 +19,7 @@ import 'presentation/providers/costing_provider.dart';
 import 'presentation/providers/factory_dashboard_provider.dart';
 import 'presentation/providers/inventory_provider.dart';
 import 'presentation/providers/manufacturing_provider.dart';
+import 'presentation/providers/more_hub_provider.dart';
 import 'presentation/providers/quality_provider.dart';
 import 'presentation/providers/sales_orders_provider.dart';
 import 'presentation/providers/user_role_provider.dart';
@@ -67,6 +68,9 @@ void main() async {
             repository: repository,
             aiService: LocalRuleIntentAiService(),
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => MoreHubProvider(repository: repository),
         ),
       ],
       child: const FurniFlowApp(),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_dimensions.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
@@ -9,8 +8,13 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/raw_material.dart';
 import '../../../domain/entities/stock_move.dart';
 import '../../providers/inventory_provider.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/error_state_widget.dart';
 import '../../widgets/furniflow_app_bar.dart';
 import '../../widgets/furniflow_drawer.dart';
+import '../../widgets/loading_skeleton.dart';
+import '../../widgets/sanaa_card.dart';
+import '../../widgets/status_chip.dart';
 
 class InventoryScreen extends StatefulWidget {
   final bool showBackButton;
@@ -47,11 +51,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
         showBackButton: widget.showBackButton,
       ),
       body: provider.isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.woodPrimary),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: LoadingSkeleton.list(count: 4, itemHeight: 120),
+            )
+          : provider.errorMessage != null
+          ? Center(
+              child: ErrorStateWidget(
+                message: provider.errorMessage!,
+                onRetry: () => provider.loadInventory(),
+              ),
             )
           : provider.materials.isEmpty
-          ? Center(child: Text(loc.text('no_data')))
+          ? EmptyStateWidget(
+              icon: Icons.inventory_2_outlined,
+              title: isArabic ? 'لا توجد خامات' : 'No Materials',
+              message: isArabic
+                  ? 'لم يتم تسجيل خامات في المستودع'
+                  : 'No raw materials found in inventory',
+            )
           : ListView.separated(
               padding: EdgeInsets.only(
                 left: 16,
@@ -84,18 +102,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }) {
     final isLowStock = material.isBelowMinThreshold;
 
-    return Container(
+    return SanaaCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(
-          color: isLowStock
-              ? AppColors.statusPending
-              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-          width: isLowStock ? 1.5 : 1.0,
-        ),
-      ),
+      borderColor: isLowStock ? AppColors.statusPending : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -111,23 +120,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 ),
               ),
               if (isLowStock)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusPending.withAlpha(20),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    isArabic ? 'تحت حد الطلب' : 'Low Stock',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.statusPending,
-                    ),
-                  ),
+                StatusChip(
+                  label: isArabic ? 'تحت حد الطلب' : 'Low Stock',
+                  color: AppColors.statusPending,
                 ),
             ],
           ),

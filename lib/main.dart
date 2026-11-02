@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'core/database/app_database.dart';
@@ -33,14 +34,15 @@ void main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
-  // Pre-initialize database
+  // Pre-initialize preferences and database
+  final prefs = await SharedPreferences.getInstance();
   final repository = FurniFlowRepositoryImpl(appDatabase: AppDatabase.instance);
 
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider(prefs: prefs)),
+        ChangeNotifierProvider(create: (_) => LocaleProvider(prefs: prefs)),
         ChangeNotifierProvider(create: (_) => UserRoleProvider()),
         ChangeNotifierProvider(
           create: (_) => FactoryDashboardProvider(repository: repository),

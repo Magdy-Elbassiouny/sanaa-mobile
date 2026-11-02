@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/id_generator.dart';
+import '../../domain/entities/money.dart';
 import '../../domain/entities/raw_material.dart';
 import '../../domain/entities/stock_move.dart';
 import '../../domain/repositories/furniflow_repository.dart';
@@ -41,7 +42,7 @@ class InventoryProvider extends ChangeNotifier {
     required String materialId,
     required StockMoveType moveType,
     required double quantity,
-    required double costPerUnit,
+    required dynamic costPerUnit,
     required String recordedBy,
     String? moId,
   }) async {
@@ -49,13 +50,17 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final costMoney = costPerUnit is Money
+          ? costPerUnit
+          : Money.fromEgp((costPerUnit as num?)?.toDouble() ?? 0.0);
+
       final move = StockMove(
         id: IdGenerator.nextUuid(),
         materialId: materialId,
         moId: moId,
         moveType: moveType,
         quantity: quantity,
-        costPerUnit: costPerUnit,
+        costPerUnit: costMoney,
         timestamp: DateTime.now(),
         recordedBy: recordedBy,
       );

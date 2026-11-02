@@ -1,3 +1,5 @@
+import 'money.dart';
+
 class BomItem {
   final String id;
   final String bomId;
@@ -6,7 +8,7 @@ class BomItem {
   final String unit;
   final double standardQuantity;
   final double scrapFactorPercent;
-  final double unitCost;
+  final Money unitCost;
   final String workCenter;
 
   const BomItem({
@@ -21,8 +23,10 @@ class BomItem {
     required this.workCenter,
   });
 
-  double get lineCost =>
-      standardQuantity * (1 + scrapFactorPercent / 100.0) * unitCost;
+  Money get lineCost =>
+      unitCost.multiplyByQuantity(standardQuantity * (1 + scrapFactorPercent / 100.0));
+
+  double get lineCostEgp => lineCost.inEgp;
 
   String localizedMaterialName(bool isArabic) =>
       isArabic ? materialNameAr : materialNameEn;
@@ -32,7 +36,7 @@ class Bom {
   final String id;
   final String productId;
   final String version;
-  final double totalEstimatedCost;
+  final Money totalEstimatedCost;
   final String? notes;
   final bool isActive;
   final List<BomItem> items;
@@ -46,4 +50,6 @@ class Bom {
     required this.isActive,
     this.items = const [],
   });
+
+  double get totalEstimatedCostEgp => totalEstimatedCost.inEgp;
 }

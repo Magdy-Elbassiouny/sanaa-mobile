@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/ai_insight.dart';
+import '../../domain/entities/money.dart';
 import '../../domain/repositories/furniflow_repository.dart';
 
 class AiAssistantProvider extends ChangeNotifier {
@@ -16,8 +17,10 @@ class AiAssistantProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<AiInsight> get insights => _insights;
 
-  double get totalPotentialSavingsEgp =>
-      _insights.fold(0.0, (sum, item) => sum + item.estimatedSavingsEgp);
+  Money get totalPotentialSavings =>
+      _insights.fold(Money.zero, (sum, item) => sum + item.estimatedSavings);
+
+  double get totalPotentialSavingsEgp => totalPotentialSavings.inEgp;
 
   Future<void> loadInsights() async {
     _isLoading = true;

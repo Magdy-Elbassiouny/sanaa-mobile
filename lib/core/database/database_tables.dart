@@ -36,7 +36,7 @@ class DatabaseTables {
       category TEXT NOT NULL,
       wood_type TEXT NOT NULL,
       dimensions TEXT NOT NULL,
-      base_price REAL NOT NULL,
+      base_price INTEGER NOT NULL,
       image_url TEXT,
       created_at TEXT NOT NULL
     );
@@ -48,7 +48,7 @@ class DatabaseTables {
       id TEXT PRIMARY KEY,
       product_id TEXT NOT NULL,
       version TEXT NOT NULL,
-      total_estimated_cost REAL NOT NULL,
+      total_estimated_cost INTEGER NOT NULL,
       notes TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,
       FOREIGN KEY (product_id) REFERENCES $tableProducts(id) ON DELETE CASCADE
@@ -65,7 +65,7 @@ class DatabaseTables {
       unit TEXT NOT NULL,
       standard_quantity REAL NOT NULL,
       scrap_factor_percent REAL NOT NULL DEFAULT 0.0,
-      unit_cost REAL NOT NULL,
+      unit_cost INTEGER NOT NULL,
       work_center TEXT NOT NULL,
       FOREIGN KEY (bom_id) REFERENCES $tableBoms(id) ON DELETE CASCADE
     );
@@ -82,7 +82,7 @@ class DatabaseTables {
       unit TEXT NOT NULL,
       current_stock REAL NOT NULL DEFAULT 0.0,
       min_threshold REAL NOT NULL DEFAULT 0.0,
-      average_cost REAL NOT NULL DEFAULT 0.0,
+      average_cost INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL
     );
   ''';
@@ -93,9 +93,9 @@ class DatabaseTables {
       id TEXT PRIMARY KEY,
       order_number TEXT UNIQUE NOT NULL,
       customer_id TEXT NOT NULL,
-      total_amount REAL NOT NULL,
-      advance_payment REAL NOT NULL,
-      remaining_balance REAL NOT NULL,
+      total_amount INTEGER NOT NULL,
+      advance_payment INTEGER NOT NULL,
+      remaining_balance INTEGER NOT NULL,
       status TEXT NOT NULL,
       order_date TEXT NOT NULL,
       promised_delivery_date TEXT NOT NULL,
@@ -111,7 +111,7 @@ class DatabaseTables {
       order_id TEXT NOT NULL,
       product_id TEXT NOT NULL,
       quantity INTEGER NOT NULL,
-      unit_price REAL NOT NULL,
+      unit_price INTEGER NOT NULL,
       customization_notes TEXT,
       FOREIGN KEY (order_id) REFERENCES $tableSalesOrders(id) ON DELETE CASCADE,
       FOREIGN KEY (product_id) REFERENCES $tableProducts(id)
@@ -131,8 +131,8 @@ class DatabaseTables {
       start_date TEXT NOT NULL,
       target_date TEXT NOT NULL,
       actual_completion_date TEXT,
-      estimated_cost REAL NOT NULL,
-      actual_cost REAL NOT NULL DEFAULT 0.0,
+      estimated_cost INTEGER NOT NULL,
+      actual_cost INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (sales_order_id) REFERENCES $tableSalesOrders(id),
       FOREIGN KEY (product_id) REFERENCES $tableProducts(id),
       FOREIGN KEY (bom_id) REFERENCES $tableBoms(id)
@@ -163,7 +163,7 @@ class DatabaseTables {
       mo_id TEXT,
       move_type TEXT NOT NULL,
       quantity REAL NOT NULL,
-      cost_per_unit REAL NOT NULL,
+      cost_per_unit INTEGER NOT NULL,
       timestamp TEXT NOT NULL,
       recorded_by TEXT NOT NULL,
       FOREIGN KEY (material_id) REFERENCES $tableRawMaterials(id),
@@ -193,7 +193,7 @@ class DatabaseTables {
       id TEXT PRIMARY KEY,
       mo_id TEXT NOT NULL,
       cost_category TEXT NOT NULL,
-      amount REAL NOT NULL,
+      amount INTEGER NOT NULL,
       description TEXT,
       timestamp TEXT NOT NULL,
       FOREIGN KEY (mo_id) REFERENCES $tableManufacturingOrders(id)

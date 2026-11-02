@@ -1,3 +1,4 @@
+import 'money.dart';
 import 'product.dart';
 import 'work_order.dart';
 
@@ -42,8 +43,8 @@ class ManufacturingOrder {
   final DateTime startDate;
   final DateTime targetDate;
   final DateTime? actualCompletionDate;
-  final double estimatedCost;
-  final double actualCost;
+  final Money estimatedCost;
+  final Money actualCost;
   final Product? product;
   final List<WorkOrder> workOrders;
 
@@ -64,7 +65,16 @@ class ManufacturingOrder {
     this.workOrders = const [],
   });
 
-  double get costVariance => actualCost - estimatedCost;
-  double get variancePercentage =>
-      estimatedCost > 0 ? (costVariance / estimatedCost) * 100 : 0.0;
+  Money get costVariance => actualCost - estimatedCost;
+  double get costVariancePercent =>
+      estimatedCost.inPiastres > 0
+          ? (costVariance.inPiastres / estimatedCost.inPiastres) * 100
+          : 0.0;
+
+  double get estimatedCostEgp => estimatedCost.inEgp;
+  double get actualCostEgp => actualCost.inEgp;
+
+  bool get isDelayed => status == MoStatus.delayed;
+  bool get isInProgress => status == MoStatus.inProgress;
+  bool get isCompleted => status == MoStatus.completed;
 }

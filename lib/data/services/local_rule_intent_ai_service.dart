@@ -1,6 +1,7 @@
 import '../../core/utils/formatters.dart';
 import '../../core/utils/id_generator.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/money.dart';
 import '../../domain/entities/sales_order.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/entities/work_order.dart';
@@ -406,17 +407,18 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
     final orders = await repository.getSalesOrders();
     final inProd = orders.where((o) => o.status == OrderStatus.inProduction);
 
-    final totalSalesValue = inProd.fold(0.0, (sum, o) => sum + o.totalAmount);
+    final totalSalesValue =
+        inProd.fold(Money.zero, (sum, o) => sum + o.totalAmount);
     final mos = await repository.getManufacturingOrders();
     final inProdOrderIds = inProd.map((o) => o.id).toSet();
     final activeMos =
         mos.where((m) => inProdOrderIds.contains(m.salesOrderId));
     final estimatedCost = activeMos.isNotEmpty
-        ? activeMos.fold(0.0, (sum, m) => sum + m.estimatedCost)
-        : (totalSalesValue * 0.55);
+        ? activeMos.fold(Money.zero, (sum, m) => sum + m.estimatedCost)
+        : totalSalesValue.multiplyByPercentage(55);
     final estimatedGrossProfit = totalSalesValue - estimatedCost;
-    final marginPercent = totalSalesValue > 0
-        ? (estimatedGrossProfit / totalSalesValue) * 100
+    final marginPercent = totalSalesValue.inPiastres > 0
+        ? (estimatedGrossProfit.inPiastres / totalSalesValue.inPiastres) * 100
         : 0.0;
 
     final buffer = StringBuffer();

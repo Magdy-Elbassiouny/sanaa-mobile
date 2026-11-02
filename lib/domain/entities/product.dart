@@ -1,3 +1,5 @@
+import 'money.dart';
+
 class Product {
   final String id;
   final String sku;
@@ -6,7 +8,7 @@ class Product {
   final String category;
   final String woodType;
   final String dimensions;
-  final double basePrice;
+  final Money basePrice;
   final String? imageUrl;
   final DateTime createdAt;
 
@@ -22,6 +24,8 @@ class Product {
     this.imageUrl,
     required this.createdAt,
   });
+
+  double get basePriceEgp => basePrice.inEgp;
 
   String localizedName(bool isArabic) => isArabic ? nameAr : nameEn;
 }

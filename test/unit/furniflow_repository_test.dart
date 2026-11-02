@@ -3,6 +3,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:furniflow_ai/core/database/app_database.dart';
 import 'package:furniflow_ai/data/repositories/furniflow_repository_impl.dart';
 import 'package:furniflow_ai/domain/entities/customer.dart';
+import 'package:furniflow_ai/domain/entities/money.dart';
 import 'package:furniflow_ai/domain/entities/sales_order.dart';
 import 'package:furniflow_ai/domain/entities/stock_move.dart';
 import 'package:furniflow_ai/domain/entities/quality_check.dart';
@@ -78,7 +79,7 @@ void main() {
       expect(products.isNotEmpty, isTrue);
 
       final bedroom = products.firstWhere((p) => p.sku == 'FURN-BED-001');
-      expect(bedroom.basePrice, equals(85000.0));
+      expect(bedroom.basePrice, equals(Money.fromEgp(85000.0)));
 
       final bom = await repository.getBomForProduct(bedroom.id);
       expect(bom, isNotNull);
@@ -89,7 +90,7 @@ void main() {
         (i) => i.materialNameAr.contains('زان'),
       );
       expect(beechwoodItem.scrapFactorPercent, equals(7.0));
-      expect(beechwoodItem.lineCost, greaterThan(0.0));
+      expect(beechwoodItem.lineCost, greaterThan(Money.zero));
     },
   );
 
@@ -117,7 +118,7 @@ void main() {
         customer: customer,
         product: product,
         quantity: 1,
-        advancePayment: 30000.0,
+        advancePayment: Money.fromEgp(30000.0),
         promisedDate: DateTime.now().add(const Duration(days: 30)),
         notes: 'طلب اختبار كامل',
       );
@@ -158,7 +159,7 @@ void main() {
       customer: customer,
       product: products.first,
       quantity: 1,
-      advancePayment: 20000.0,
+      advancePayment: Money.fromEgp(20000.0),
       promisedDate: DateTime.now().add(const Duration(days: 15)),
       notes: 'فحص زيادة العداد',
     );
@@ -245,7 +246,7 @@ void main() {
       id: 'cost-test-01',
       moId: 'mo-001',
       category: CostCategory.rawMaterial,
-      amount: 4500.0,
+      amount: Money.fromEgp(4500.0),
       description: 'شراء قشرة أرو إضافية',
       timestamp: DateTime.now(),
     );
@@ -253,7 +254,7 @@ void main() {
     await repository.recordCostEntry(entry);
 
     final mo = await repository.getManufacturingOrderById('mo-001');
-    expect(mo!.actualCost, greaterThan(96200.0));
+    expect(mo!.actualCost, greaterThan(Money.fromEgp(96200.0)));
   });
 
   test(

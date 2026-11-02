@@ -1,3 +1,5 @@
+import 'money.dart';
+
 class RawMaterial {
   final String id;
   final String code;
@@ -7,7 +9,7 @@ class RawMaterial {
   final String unit;
   final double currentStock;
   final double minThreshold;
-  final double averageCost;
+  final Money averageCost;
   final DateTime updatedAt;
 
   const RawMaterial({
@@ -24,6 +26,7 @@ class RawMaterial {
   });
 
   bool get isBelowMinThreshold => currentStock <= minThreshold;
+  double get averageCostEgp => averageCost.inEgp;
 
   String localizedName(bool isArabic) => isArabic ? nameAr : nameEn;
 }

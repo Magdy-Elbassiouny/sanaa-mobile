@@ -7,6 +7,7 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/cost_ledger.dart';
+import '../../../domain/entities/money.dart';
 import '../../providers/costing_provider.dart';
 import '../../providers/manufacturing_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
@@ -49,12 +50,14 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
             ? mProvider.manufacturingOrders.first
             : null);
 
-    final estimated = currentMo?.estimatedCost ?? 0.0;
-    final actual = cProvider.totalActualCost > 0
+    final estimated = currentMo?.estimatedCost ?? Money.zero;
+    final actual = cProvider.totalActualCost.inPiastres > 0
         ? cProvider.totalActualCost
-        : (currentMo?.actualCost ?? 0.0);
+        : (currentMo?.actualCost ?? Money.zero);
     final variance = actual - estimated;
-    final variancePercent = estimated > 0 ? (variance / estimated) * 100 : 0.0;
+    final variancePercent = estimated.inPiastres > 0
+        ? (variance.inPiastres / estimated.inPiastres) * 100
+        : 0.0;
 
     return Scaffold(
       backgroundColor: isDark
@@ -151,7 +154,7 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                         label: loc.text('actual_cost'),
                         value: Formatters.currency(actual, isArabic: isArabic),
                         isDark: isDark,
-                        color: variance > 0
+                        color: variance > Money.zero
                             ? AppColors.statusPending
                             : AppColors.statusCompleted,
                       ),
@@ -160,7 +163,7 @@ class _CostAnalysisScreenState extends State<CostAnalysisScreen> {
                         value:
                             "${variancePercent > 0 ? '+' : ''}${variancePercent.toStringAsFixed(1)}%",
                         isDark: isDark,
-                        color: variance > 0
+                        color: variance > Money.zero
                             ? AppColors.statusRework
                             : AppColors.statusCompleted,
                       ),

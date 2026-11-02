@@ -10,6 +10,7 @@ import '../entities/quality_check.dart';
 import '../entities/cost_ledger.dart';
 import '../entities/ai_insight.dart';
 import '../entities/chat_message.dart';
+import '../entities/money.dart';
 
 abstract class FurniFlowRepository {
   // Customers
@@ -29,7 +30,7 @@ abstract class FurniFlowRepository {
     required Customer customer,
     required Product product,
     required int quantity,
-    required double advancePayment,
+    required Money advancePayment,
     required DateTime promisedDate,
     String? notes,
   });

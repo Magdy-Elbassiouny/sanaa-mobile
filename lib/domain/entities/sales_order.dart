@@ -1,4 +1,5 @@
 import 'customer.dart';
+import 'money.dart';
 import 'product.dart';
 
 enum OrderStatus {
@@ -39,7 +40,7 @@ class OrderItem {
   final String orderId;
   final String productId;
   final int quantity;
-  final double unitPrice;
+  final Money unitPrice;
   final String? customizationNotes;
   final Product? product;
 
@@ -53,16 +54,18 @@ class OrderItem {
     this.product,
   });
 
-  double get subtotal => quantity * unitPrice;
+  Money get subtotal => unitPrice * quantity;
+  double get subtotalEgp => subtotal.inEgp;
+  double get unitPriceEgp => unitPrice.inEgp;
 }
 
 class SalesOrder {
   final String id;
   final String orderNumber;
   final String customerId;
-  final double totalAmount;
-  final double advancePayment;
-  final double remainingBalance;
+  final Money totalAmount;
+  final Money advancePayment;
+  final Money remainingBalance;
   final OrderStatus status;
   final DateTime orderDate;
   final DateTime promisedDeliveryDate;
@@ -84,6 +87,10 @@ class SalesOrder {
     this.customer,
     this.items = const [],
   });
+
+  double get totalAmountEgp => totalAmount.inEgp;
+  double get advancePaymentEgp => advancePayment.inEgp;
+  double get remainingBalanceEgp => remainingBalance.inEgp;
 
   bool get isInProduction => status == OrderStatus.inProduction;
   bool get isReady => status == OrderStatus.readyForDelivery;

@@ -1,3 +1,5 @@
+import 'money.dart';
+
 enum AiInsightType {
   timberNestingWaste,
   shopFloorBottleneck,
@@ -29,7 +31,7 @@ class AiInsight {
   final String descriptionEn;
   final String recommendationAr;
   final String recommendationEn;
-  final double estimatedSavingsEgp;
+  final Money estimatedSavings;
   final DateTime createdAt;
 
   const AiInsight({
@@ -41,9 +43,11 @@ class AiInsight {
     required this.descriptionEn,
     required this.recommendationAr,
     required this.recommendationEn,
-    required this.estimatedSavingsEgp,
+    required this.estimatedSavings,
     required this.createdAt,
   });
+
+  double get estimatedSavingsEgp => estimatedSavings.inEgp;
 
   String localizedTitle(bool isArabic) => isArabic ? titleAr : titleEn;
   String localizedDescription(bool isArabic) =>

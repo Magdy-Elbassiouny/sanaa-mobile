@@ -1,3 +1,5 @@
+import 'money.dart';
+
 enum StockMoveType {
   inboundReceipt,
   issueToProduction,
@@ -31,7 +33,7 @@ class StockMove {
   final String? moId;
   final StockMoveType moveType;
   final double quantity;
-  final double costPerUnit;
+  final Money costPerUnit;
   final DateTime timestamp;
   final String recordedBy;
   final String? materialName;
@@ -48,5 +50,7 @@ class StockMove {
     this.materialName,
   });
 
-  double get totalCost => quantity * costPerUnit;
+  Money get totalCost => costPerUnit.multiplyByQuantity(quantity);
+  double get costPerUnitEgp => costPerUnit.inEgp;
+  double get totalCostEgp => totalCost.inEgp;
 }

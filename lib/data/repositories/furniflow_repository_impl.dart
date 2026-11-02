@@ -15,6 +15,7 @@ import '../../domain/entities/quality_check.dart';
 import '../../domain/entities/cost_ledger.dart';
 import '../../domain/entities/ai_insight.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/money.dart';
 import '../../domain/repositories/furniflow_repository.dart';
 
 class FurniFlowRepositoryImpl implements FurniFlowRepository {
@@ -24,6 +25,13 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     : _appDatabase = appDatabase ?? AppDatabase.instance;
 
   Future<Database> get _db async => await _appDatabase.database;
+
+  Money _moneyFromDb(dynamic value) {
+    if (value == null) return Money.zero;
+    if (value is int) return Money.fromPiastres(value);
+    if (value is num) return Money.fromPiastres(value.round());
+    return Money.zero;
+  }
 
   // ---------------------------------------------------------------------------
   // Customers
@@ -133,7 +141,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         unit: row['unit'] as String,
         standardQuantity: (row['standard_quantity'] as num).toDouble(),
         scrapFactorPercent: (row['scrap_factor_percent'] as num).toDouble(),
-        unitCost: (row['unit_cost'] as num).toDouble(),
+        unitCost: _moneyFromDb(row['unit_cost']),
         workCenter: row['work_center'] as String,
       );
     }).toList();
@@ -142,7 +150,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       id: bomId,
       productId: productId,
       version: bomRow['version'] as String,
-      totalEstimatedCost: (bomRow['total_estimated_cost'] as num).toDouble(),
+      totalEstimatedCost: _moneyFromDb(bomRow['total_estimated_cost']),
       notes: bomRow['notes'] as String?,
       isActive: (bomRow['is_active'] as int) == 1,
       items: items,
@@ -158,7 +166,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       category: row['category'] as String,
       woodType: row['wood_type'] as String,
       dimensions: row['dimensions'] as String,
-      basePrice: (row['base_price'] as num).toDouble(),
+      basePrice: _moneyFromDb(row['base_price']),
       imageUrl: row['image_url'] as String?,
       createdAt:
           DateTime.tryParse(row['created_at'] as String) ?? DateTime.now(),
@@ -186,9 +194,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
           id: row['id'] as String,
           orderNumber: row['order_number'] as String,
           customerId: row['customer_id'] as String,
-          totalAmount: (row['total_amount'] as num).toDouble(),
-          advancePayment: (row['advance_payment'] as num).toDouble(),
-          remainingBalance: (row['remaining_balance'] as num).toDouble(),
+          totalAmount: _moneyFromDb(row['total_amount']),
+          advancePayment: _moneyFromDb(row['advance_payment']),
+          remainingBalance: _moneyFromDb(row['remaining_balance']),
           status: OrderStatus.fromString(row['status'] as String),
           orderDate:
               DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
@@ -223,9 +231,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       id: row['id'] as String,
       orderNumber: row['order_number'] as String,
       customerId: row['customer_id'] as String,
-      totalAmount: (row['total_amount'] as num).toDouble(),
-      advancePayment: (row['advance_payment'] as num).toDouble(),
-      remainingBalance: (row['remaining_balance'] as num).toDouble(),
+      totalAmount: _moneyFromDb(row['total_amount']),
+      advancePayment: _moneyFromDb(row['advance_payment']),
+      remainingBalance: _moneyFromDb(row['remaining_balance']),
       status: OrderStatus.fromString(row['status'] as String),
       orderDate:
           DateTime.tryParse(row['order_date'] as String) ?? DateTime.now(),
@@ -255,7 +263,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
           orderId: row['order_id'] as String,
           productId: row['product_id'] as String,
           quantity: row['quantity'] as int,
-          unitPrice: (row['unit_price'] as num).toDouble(),
+          unitPrice: _moneyFromDb(row['unit_price']),
           customizationNotes: row['customization_notes'] as String?,
           product: product,
         ),
@@ -269,7 +277,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     required Customer customer,
     required Product product,
     required int quantity,
-    required double advancePayment,
+    required Money advancePayment,
     required DateTime promisedDate,
     String? notes,
   }) async {
@@ -283,15 +291,17 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     final orderId = IdGenerator.nextUuid();
     final orderNumber = IdGenerator.nextOrderNumber(totalCount);
     final totalPrice = product.basePrice * quantity;
-    final remaining = (totalPrice - advancePayment).clamp(0.0, double.infinity);
+    final remaining = totalPrice > advancePayment
+        ? totalPrice - advancePayment
+        : Money.zero;
     final nowIso = DateTime.now().toIso8601String();
 
     final bom = await getBomForProduct(product.id);
     final bomId = bom?.id ?? 'bom-001';
     final estimatedUnitCost =
-        (bom != null && bom.totalEstimatedCost > 0)
+        (bom != null && bom.totalEstimatedCost.inPiastres > 0)
             ? bom.totalEstimatedCost
-            : (product.basePrice * 0.55);
+            : product.basePrice.multiplyByPercentage(55);
     final estimatedCost = estimatedUnitCost * quantity;
 
     await db.transaction((txn) async {
@@ -311,9 +321,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         'id': orderId,
         'order_number': orderNumber,
         'customer_id': customer.id,
-        'total_amount': totalPrice,
-        'advance_payment': advancePayment,
-        'remaining_balance': remaining,
+        'total_amount': totalPrice.inPiastres,
+        'advance_payment': advancePayment.inPiastres,
+        'remaining_balance': remaining.inPiastres,
         'status': 'inProduction', // New active order scheduled directly
         'order_date': nowIso,
         'promised_delivery_date': promisedDate.toIso8601String(),
@@ -327,7 +337,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         'order_id': orderId,
         'product_id': product.id,
         'quantity': quantity,
-        'unit_price': product.basePrice,
+        'unit_price': product.basePrice.inPiastres,
         'customization_notes': notes,
       });
 
@@ -345,8 +355,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         'status': 'inProgress',
         'start_date': nowIso,
         'target_date': promisedDate.toIso8601String(),
-        'estimated_cost': estimatedCost,
-        'actual_cost': 0.0,
+        'estimated_cost': estimatedCost.inPiastres,
+        'actual_cost': 0,
       });
 
       // Insert the 6 standard furniture work centers
@@ -418,8 +428,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
           actualCompletionDate: row['actual_completion_date'] != null
               ? DateTime.tryParse(row['actual_completion_date'] as String)
               : null,
-          estimatedCost: (row['estimated_cost'] as num).toDouble(),
-          actualCost: (row['actual_cost'] as num).toDouble(),
+          estimatedCost: _moneyFromDb(row['estimated_cost']),
+          actualCost: _moneyFromDb(row['actual_cost']),
           product: product,
           workOrders: workOrders,
         ),
@@ -458,8 +468,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       actualCompletionDate: row['actual_completion_date'] != null
           ? DateTime.tryParse(row['actual_completion_date'] as String)
           : null,
-      estimatedCost: (row['estimated_cost'] as num).toDouble(),
-      actualCost: (row['actual_cost'] as num).toDouble(),
+      estimatedCost: _moneyFromDb(row['estimated_cost']),
+      actualCost: _moneyFromDb(row['actual_cost']),
       product: product,
       workOrders: workOrders,
     );
@@ -540,7 +550,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         unit: row['unit'] as String,
         currentStock: (row['current_stock'] as num).toDouble(),
         minThreshold: (row['min_threshold'] as num).toDouble(),
-        averageCost: (row['average_cost'] as num).toDouble(),
+        averageCost: _moneyFromDb(row['average_cost']),
         updatedAt:
             DateTime.tryParse(row['updated_at'] as String) ?? DateTime.now(),
       );
@@ -557,7 +567,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         'mo_id': move.moId,
         'move_type': move.moveType.name,
         'quantity': move.quantity,
-        'cost_per_unit': move.costPerUnit,
+        'cost_per_unit': move.costPerUnit.inPiastres,
         'timestamp': move.timestamp.toIso8601String(),
         'recorded_by': move.recordedBy,
       });
@@ -591,7 +601,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         moId: row['mo_id'] as String?,
         moveType: StockMoveType.fromString(row['move_type'] as String),
         quantity: (row['quantity'] as num).toDouble(),
-        costPerUnit: (row['cost_per_unit'] as num).toDouble(),
+        costPerUnit: _moneyFromDb(row['cost_per_unit']),
         timestamp:
             DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
         recordedBy: row['recorded_by'] as String,
@@ -658,7 +668,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         id: row['id'] as String,
         moId: row['mo_id'] as String,
         category: CostCategory.fromString(row['cost_category'] as String),
-        amount: (row['amount'] as num).toDouble(),
+        amount: _moneyFromDb(row['amount']),
         description: row['description'] as String?,
         timestamp:
             DateTime.tryParse(row['timestamp'] as String) ?? DateTime.now(),
@@ -674,7 +684,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
         'id': entry.id,
         'mo_id': entry.moId,
         'cost_category': entry.category.name,
-        'amount': entry.amount,
+        'amount': entry.amount.inPiastres,
         'description': entry.description,
         'timestamp': entry.timestamp.toIso8601String(),
       });
@@ -682,7 +692,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       // Update actual cost in Manufacturing Order
       await txn.rawUpdate(
         'UPDATE ${DatabaseTables.tableManufacturingOrders} SET actual_cost = actual_cost + ? WHERE id = ?',
-        [entry.amount, entry.moId],
+        [entry.amount.inPiastres, entry.moId],
       );
     });
   }
@@ -744,8 +754,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       final min = (row['min_threshold'] as num).toDouble();
       final unit = row['unit'] as String;
       final shortfall = (min - current).clamp(0.0, double.infinity);
-      final avgCost = (row['average_cost'] as num).toDouble();
-      final estCost = shortfall > 0 ? shortfall * avgCost : 0.0;
+      final avgCost = _moneyFromDb(row['average_cost']);
+      final estCost =
+          shortfall > 0 ? avgCost.multiplyByQuantity(shortfall) : Money.zero;
 
       insights.add(
         AiInsight(
@@ -761,7 +772,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
               'إصدار طلب شراء لتوريد كمية إضافية وتفادي تعطل خطوط التجميع.',
           recommendationEn:
               'Issue procurement requisition to replenish stock and prevent assembly delays.',
-          estimatedSavingsEgp: estCost,
+          estimatedSavings: estCost,
           createdAt: DateTime.now().subtract(const Duration(hours: 1)),
         ),
       );
@@ -773,7 +784,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     );
     for (final row in delayedRows) {
       final orderNum = row['order_number'] as String;
-      final total = (row['total_amount'] as num).toDouble();
+      final total = _moneyFromDb(row['total_amount']);
 
       insights.add(
         AiInsight(
@@ -789,7 +800,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
               'إعطاء أولوية قصوى لمراحل تشغيل هذا الطلب والتنسيق مع مسؤول التسليم.',
           recommendationEn:
               'Prioritize floor routing for this order and coordinate with dispatch logistics.',
-          estimatedSavingsEgp: 0.0,
+          estimatedSavings: Money.zero,
           createdAt: DateTime.now().subtract(const Duration(hours: 2)),
         ),
       );
@@ -817,7 +828,7 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
               'مراجعة العيب الفني مع أسطى الورشة واعتماد الإصلاح قبل الترحيل للمرحلة التالية.',
           recommendationEn:
               'Review defect with master artisan and approve correction before stage handover.',
-          estimatedSavingsEgp: 0.0,
+          estimatedSavings: Money.zero,
           createdAt: DateTime.now().subtract(const Duration(hours: 3)),
         ),
       );

@@ -6,6 +6,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/entities/money.dart';
 import '../../../domain/entities/product.dart';
 import '../../providers/sales_orders_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
@@ -61,7 +62,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final isArabic = context.watch<LocaleProvider>().isArabic;
     final loc = AppLocalizations.of(context);
 
-    final totalPrice = (_selectedProduct?.basePrice ?? 0.0) * _quantity;
+    final totalPrice = (_selectedProduct?.basePrice ?? Money.zero) * _quantity;
 
     return Scaffold(
       backgroundColor: isDark

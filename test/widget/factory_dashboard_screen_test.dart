@@ -12,6 +12,7 @@ import 'package:furniflow_ai/core/theme/app_theme.dart';
 import 'package:furniflow_ai/core/theme/theme_provider.dart';
 import 'package:furniflow_ai/domain/entities/customer.dart';
 import 'package:furniflow_ai/domain/entities/manufacturing_order.dart';
+import 'package:furniflow_ai/domain/entities/money.dart';
 import 'package:furniflow_ai/domain/entities/raw_material.dart';
 import 'package:furniflow_ai/domain/entities/sales_order.dart';
 import 'package:furniflow_ai/domain/repositories/furniflow_repository.dart';
@@ -57,9 +58,9 @@ SalesOrder _order(String n, OrderStatus status, DateTime promised) {
     id: 'so-$n',
     orderNumber: 'SO-$n',
     customerId: 'c1',
-    totalAmount: 125000,
-    advancePayment: 50000,
-    remainingBalance: 75000,
+    totalAmount: Money.fromEgp(125000),
+    advancePayment: Money.fromEgp(50000),
+    remainingBalance: Money.fromEgp(75000),
     status: status,
     orderDate: DateTime(2026, 1, 1),
     promisedDeliveryDate: promised,
@@ -85,7 +86,7 @@ RawMaterial _material(double stock, double min) {
     unit: 'm3',
     currentStock: stock,
     minThreshold: min,
-    averageCost: 1,
+    averageCost: Money.fromEgp(1),
     updatedAt: DateTime(2026, 1, 1),
   );
 }

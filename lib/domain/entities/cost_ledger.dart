@@ -1,3 +1,5 @@
+import 'money.dart';
+
 enum CostCategory {
   rawMaterial,
   directLabor,
@@ -29,7 +31,7 @@ class CostLedger {
   final String id;
   final String moId;
   final CostCategory category;
-  final double amount;
+  final Money amount;
   final String? description;
   final DateTime timestamp;
 
@@ -41,4 +43,6 @@ class CostLedger {
     this.description,
     required this.timestamp,
   });
+
+  double get amountEgp => amount.inEgp;
 }

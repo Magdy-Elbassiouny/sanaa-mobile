@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/id_generator.dart';
 import '../../domain/entities/customer.dart';
+import '../../domain/entities/money.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/sales_order.dart';
 import '../../domain/repositories/furniflow_repository.dart';
@@ -83,7 +84,7 @@ class SalesOrdersProvider extends ChangeNotifier {
     required String customerCity,
     required Product product,
     required int quantity,
-    required double advancePayment,
+    required dynamic advancePayment,
     required DateTime promisedDate,
     String? notes,
   }) async {
@@ -101,11 +102,15 @@ class SalesOrdersProvider extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
+      final advanceMoney = advancePayment is Money
+          ? advancePayment
+          : Money.fromEgp((advancePayment as num?)?.toDouble() ?? 0.0);
+
       await repository.createSalesOrder(
         customer: customer,
         product: product,
         quantity: quantity,
-        advancePayment: advancePayment,
+        advancePayment: advanceMoney,
         promisedDate: promisedDate,
         notes: notes,
       );

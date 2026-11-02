@@ -172,7 +172,6 @@ class FurniFlowDrawer extends StatelessWidget {
                     context,
                     icon: Icons.auto_awesome_rounded,
                     title: loc.text('ai_insights'),
-                    badgeText: '3',
                     onTap: () {
                       Navigator.of(context).pop();
                       Navigator.of(context).push(

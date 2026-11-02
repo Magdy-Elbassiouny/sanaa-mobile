@@ -4,9 +4,14 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../domain/entities/customer.dart';
+import '../../../domain/entities/product.dart';
 import '../../../domain/entities/user_role.dart';
 import '../../navigation/furniflow_navigation_shell.dart';
+import '../../providers/ai_assistant_provider.dart';
 import '../../providers/ai_chat_provider.dart';
+import '../../providers/factory_dashboard_provider.dart';
 import '../../providers/user_role_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
 import '../../widgets/furniflow_drawer.dart';
@@ -26,6 +31,11 @@ class MoreScreen extends StatelessWidget {
     final isArabic = context.watch<LocaleProvider>().isArabic;
     final roleProvider = Provider.of<UserRoleProvider?>(context);
     final currentRole = roleProvider?.currentRole ?? UserRole.factoryManager;
+    final dashboard = Provider.of<FactoryDashboardProvider?>(context);
+    final aiAssistant = Provider.of<AiAssistantProvider?>(context);
+    final alertCount = (dashboard?.delayedOrdersCount ?? 0) +
+        (dashboard?.lowStockMaterialsCount ?? 0);
+    final insightsCount = aiAssistant?.insights.length ?? 0;
 
     return Scaffold(
       backgroundColor: isDark
@@ -252,7 +262,7 @@ class MoreScreen extends StatelessWidget {
                     ? 'خوارزمية Nesting لقص الخشب، وتنبيهات اختناق كبائن الدهان'
                     : 'Wood nesting optimization & spray booth bottleneck alerts',
                 icon: Icons.insights_rounded,
-                badgeText: '3',
+                badgeText: insightsCount > 0 ? insightsCount.toString() : null,
                 isDark: isDark,
                 isArabic: isArabic,
                 onTap: () {
@@ -284,7 +294,7 @@ class MoreScreen extends StatelessWidget {
                     ? 'تنبيهات انخفاض رصيد الخامات وإخطارات فحص الجودة'
                     : 'Low stock threshold triggers & QC inspection updates',
                 icon: Icons.notifications_active_rounded,
-                badgeText: '2',
+                badgeText: alertCount > 0 ? alertCount.toString() : null,
                 isDark: isDark,
                 isArabic: isArabic,
                 onTap: () => _showNotificationsModal(context, isDark, isArabic),
@@ -676,7 +686,7 @@ class MoreScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -686,81 +696,84 @@ class MoreScreen extends StatelessWidget {
                 Icon(
                   Icons.qr_code_scanner_rounded,
                   color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                  size: 28,
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  isArabic
-                      ? 'ماسح الباركود وQR الصناعي'
-                      : 'Industrial QR / Barcode Scanner',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isArabic
+                            ? 'ماسح الباركود وQR الصناعي'
+                            : 'Industrial QR / Barcode Scanner',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.woodPillDark
+                              : AppColors.woodPillLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          isArabic
+                              ? 'قيد التطوير للمرحلة 4'
+                              : 'Phase 4 In Development',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Container(
-              height: 160,
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isDark
                     ? AppColors.darkBackground
                     : AppColors.lightBackground,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
-                  width: 1.5,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 ),
               ),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.camera_alt_outlined,
-                      size: 44,
-                      color: isDark
-                          ? AppColors.woodLight
-                          : AppColors.woodPrimary,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      isArabic
-                          ? 'وجه الكاميرا نحو كود أمر التشغيل أو الطرد'
-                          : 'Align camera with MO card or package label',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                  ],
+              child: Text(
+                isArabic
+                    ? 'خاصية مسح كروت أوامر التشغيل (MO Cards) وملصقات الطرود عبر كاميرا الهاتف قيد التطوير للمرحلة الرابعة، وسيتم ربطها بماسح الباركود الميداني لتسجيل انتقال المراحل في الورش بدون إدخال يدوي.'
+                    : 'Camera-based MO card and package label scanning is scheduled for Phase 4 to automate shop-floor stage tracking without manual data entry.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isArabic
-                          ? 'تم مسح طرد MO-2026-0889 (صالون كابوتينيه دمياط)'
-                          : 'Scanned MO-2026-0889 (Damietta Salon Set)',
-                    ),
-                    backgroundColor: AppColors.statusCompleted,
-                  ),
-                );
-              },
-              icon: const Icon(Icons.flash_on_rounded),
-              label: Text(
-                isArabic ? 'محاكاة قراءة كود جاهز' : 'Simulate Tag Scan',
-              ),
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(isArabic ? 'إغلاق' : 'Close'),
             ),
           ],
         ),
@@ -773,6 +786,9 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
+    final dashboard = context.read<FactoryDashboardProvider?>();
+    final repository = dashboard?.repository;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -781,63 +797,91 @@ class MoreScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        maxChildSize: 0.85,
+        initialChildSize: 0.7,
+        maxChildSize: 0.9,
         minChildSize: 0.4,
         expand: false,
-        builder: (_, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              isArabic
-                  ? 'مُهيئ الموديلات ومقايسات الأثاث'
-                  : 'Furniture Configurator & BOM Specs',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildCatalogCard(
-              title: isArabic
-                  ? 'غرفة نوم ماستر (موديل فينيسيا)'
-                  : 'Master Bedroom (Venice)',
-              sku: 'FURN-BED-001',
-              price: '85,000 EGP',
-              timber: isArabic
-                  ? 'خشب زان أحمر روماني + قشرة أرو'
-                  : 'Romanian Beech + Oak Veneer',
-              isDark: isDark,
-            ),
-            const SizedBox(height: 10),
-            _buildCatalogCard(
-              title: isArabic
-                  ? 'سفرة كاملة 8 كراسي (موديل ميلانو)'
-                  : 'Dining Set 8 Chairs (Milano)',
-              sku: 'FURN-DIN-002',
-              price: '64,000 EGP',
-              timber: isArabic
-                  ? 'خشب أرو طبيعي + دهان بولي يوريثان'
-                  : 'White Oak + Polyurethane',
-              isDark: isDark,
-            ),
-            const SizedBox(height: 10),
-            _buildCatalogCard(
-              title: isArabic
-                  ? 'صالون كابوتينيه مذهب كلاسيك'
-                  : 'Classic Tufted Salon (Damietta)',
-              sku: 'FURN-SAL-003',
-              price: '72,000 EGP',
-              timber: isArabic
-                  ? 'زان مجفف + ورق دهب إيطالي'
-                  : 'Dried Beech + Italian Gold Leaf',
-              isDark: isDark,
-            ),
-          ],
+        builder: (_, scroll) => FutureBuilder<List<Product>>(
+          future: repository?.getProducts() ?? Future.value([]),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.woodPrimary),
+              );
+            }
+            final products = snapshot.data ?? [];
+            return ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(20),
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isArabic
+                          ? 'كتالوج المنتجات والمواصفات (BOM)'
+                          : 'Product Catalog & BOM Specs',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                    Text(
+                      '${products.length} ${isArabic ? "موديلات" : "models"}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.woodLight
+                            : AppColors.woodPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.woodPillDark
+                        : AppColors.woodPillLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    isArabic
+                        ? 'مواصفات قياسية من قاعدة البيانات المحلية — أداة التهيئة البارامترية المخصصة (3D Configurator) مجدولة للمرحلة 3'
+                        : 'Standard catalog specifications from local SQLite database — Custom parametric 3D configurator is scheduled for Phase 3',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final prod in products) ...[
+                  _buildCatalogCard(
+                    title: isArabic ? prod.nameAr : prod.nameEn,
+                    sku: prod.sku,
+                    price: Formatters.currency(
+                      prod.basePrice,
+                      isArabic: isArabic,
+                    ),
+                    timber: '${prod.woodType} • ${prod.dimensions}',
+                    isDark: isDark,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -907,38 +951,204 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    _showSimpleInfoModal(
-      context,
-      title: isArabic
-          ? 'سجل العملاء والمعارض المتعاقدة'
-          : 'Commercial Showrooms & Clients',
-      body: isArabic
-          ? '1. مجموعة قصر الدشاش للتصدير (دمياط الجديدة) — نشط\n'
-                '2. شركة الأندلس للتجهيزات الفندقية (المنصورة) — نشط\n'
-                '3. معرض روتانا للأثاث الفاخر (شطا) — مؤكد\n'
-                '4. تعاقدات فنادق الساحل الشمالي — قيد المقايسة'
-          : '1. Qasr El-Dashash Export Group (New Damietta) — Active\n'
-                '2. Al-Andalus Hotel Fit-outs (Mansoura) — Active\n'
-                '3. Rotana Luxury Showroom (Shata) — Confirmed\n'
-                '4. North Coast Resort Furnishings — Quoted',
-      isDark: isDark,
-      isArabic: isArabic,
+    final dashboard = context.read<FactoryDashboardProvider?>();
+    final repository = dashboard?.repository;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        maxChildSize: 0.9,
+        minChildSize: 0.4,
+        expand: false,
+        builder: (_, scroll) => FutureBuilder<List<Customer>>(
+          future: repository?.getCustomers() ?? Future.value([]),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.woodPrimary),
+              );
+            }
+            final customers = snapshot.data ?? [];
+            return ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(20),
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isArabic
+                          ? 'سجل العملاء والمعارض المتعاقدة'
+                          : 'Commercial Showrooms & Clients',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                    Text(
+                      '${customers.length} ${isArabic ? "عملاء" : "clients"}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.woodLight
+                            : AppColors.woodPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArabic
+                      ? 'بيانات العملاء الفعلية المسجلة بقاعدة بيانات المصنع'
+                      : 'Live registered clients from local SQLite database',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final cust in customers) ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkBackground
+                          : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                cust.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.lightTextPrimary,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColors.woodPillDark
+                                    : AppColors.woodPillLight,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                cust.customerType,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark
+                                      ? AppColors.woodLight
+                                      : AppColors.woodPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: isDark
+                                  ? AppColors.woodLight
+                                  : AppColors.woodPrimary,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                '${cust.city}${cust.address.isNotEmpty ? " • ${cust.address}" : ""}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.phone_outlined,
+                              size: 14,
+                              color: isDark
+                                  ? AppColors.woodLight
+                                  : AppColors.woodPrimary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              cust.phone,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
   void _showPurchasingModal(BuildContext context, bool isDark, bool isArabic) {
-    _showSimpleInfoModal(
+    _showHonestModuleStatusModal(
       context,
       title: isArabic
-          ? 'طلبيات شراء الأخشاب والتوريدات'
-          : 'Timber Procurement & Orders',
-      body: isArabic
-          ? '• PO-2026-081: 20 م³ خشب زان روماني (وصول ميناء دمياط 14/10)\n'
-                '• PO-2026-082: 8 م³ خشب أرو يوغوسلافي (اعتماد أمين المخزن)\n'
-                '• PO-2026-083: 150 لوح MDF إسباني 18 مم (في مستودع شطا)'
-          : '• PO-2026-081: 20 m³ Steamed Beech (Damietta Port ETA 14/10)\n'
-                '• PO-2026-082: 8 m³ Yugoslavian Oak (Warehouse Approved)\n'
-                '• PO-2026-083: 150 Spanish MDF Sheets 18mm (In Stock)',
+          ? 'المشتريات وتوريد الأخشاب'
+          : 'Purchasing & Raw Materials Procurement',
+      icon: Icons.shopping_cart_checkout_rounded,
+      phaseText: isArabic ? 'مجدول للمرحلة الرابعة' : 'Scheduled for Phase 4',
+      description: isArabic
+          ? 'وحدة إدارة أوامر الشراء (Purchase Orders)، وطلبيات توريد الأخشاب من ميناء دمياط، ومستلزمات الإنتاج مع الموردين قيد التطوير للمرحلة الرابعة.\n\nلمتابعة أرصدة الخامات المتوفرة حالياً وتسجيل أذون الصرف والتسويات، يرجى الانتقال إلى تبويب المخزون.'
+          : 'Supplier purchase orders, timber import requisitions, and vendor contract workflows are scheduled for Phase 4.\n\nTo view current material stock levels and record inventory moves, please navigate to the Inventory tab.',
+      actionLabel: isArabic ? 'الانتقال إلى المخزون' : 'Go to Inventory',
+      onAction: () {
+        Navigator.of(context).pop();
+        FurniFlowNavigationShell.switchToTab(context, 3);
+      },
       isDark: isDark,
       isArabic: isArabic,
     );
@@ -949,18 +1159,21 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    _showSimpleInfoModal(
+    _showHonestModuleStatusModal(
       context,
       title: isArabic
-          ? 'اعتمادات مراحل خطوط الإنتاج'
-          : 'Work Center Routing Sign-offs',
-      body: isArabic
-          ? '• نجارة: تم اعتماد شاسيه صالون كابوتينيه (أسطى أحمد رضوان)\n'
-                '• دهان: في انتظار اعتماد عينة اللون الدوكو البيج (المشرف)\n'
-                '• تجميع: 4 كروت جاهزة للترحيل للتغليف والشحن'
-          : '• Carpentry: Frame signed off by Master Joiner\n'
-                '• Finishing: Color chip pending supervisor sign-off\n'
-                '• Assembly: 4 completed sets queued for packaging',
+          ? 'المهام واعتمادات التشغيل'
+          : 'Tasks & Work Center Approvals',
+      icon: Icons.task_alt_rounded,
+      phaseText: isArabic ? 'مجدول للمرحلة الرابعة' : 'Scheduled for Phase 4',
+      description: isArabic
+          ? 'نظام توقيعات وتسليمات مراحل الإنتاج الرقمية (Routing sign-offs)، وتوزيع المهام اليومية على أسطوات الورش قيد التطوير للمرحلة الرابعة.\n\nيمكنك متابعة تقدم مراحل التشغيل الحالية لكل أمر إنتاج عبر تبويب الإنتاج.'
+          : 'Digital work-center routing sign-offs and artisan task assignment workflows are scheduled for Phase 4.\n\nActive routing stages can currently be tracked under the Production tab.',
+      actionLabel: isArabic ? 'الانتقال إلى أوامر التشغيل' : 'Go to Production',
+      onAction: () {
+        Navigator.of(context).pop();
+        FurniFlowNavigationShell.switchToTab(context, 2);
+      },
       isDark: isDark,
       isArabic: isArabic,
     );
@@ -971,20 +1184,21 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    _showSimpleInfoModal(
+    _showHonestModuleStatusModal(
       context,
       title: isArabic
-          ? 'التقارير التنفيذية للمصنع'
-          : 'Executive Manufacturing KPI',
-      body: isArabic
-          ? '• إجمالي الطلبات النشطة: 34 طلباً\n'
-                '• نسبة الالتزام بموعد التسليم: 96.4%\n'
-                '• متوسط فاقد الأخشاب بعد تحسين Nesting: 4.8%\n'
-                '• إنتاجية كبائن الدهان: 28 قطعة / يوم'
-          : '• Active Manufacturing Runs: 34 orders\n'
-                '• On-time Delivery Adherence: 96.4%\n'
-                '• Timber Scrap Rate with Nesting: 4.8%\n'
-                '• Spray Booth Daily Output: 28 units / day',
+          ? 'التقارير التحليلية والتنفيذية'
+          : 'Executive Factory Reports',
+      icon: Icons.analytics_rounded,
+      phaseText: isArabic ? 'مجدول للمرحلة الخامسة' : 'Scheduled for Phase 5',
+      description: isArabic
+          ? 'تصدير التقارير التحليلية الرسمية بصيغ PDF وExcel وحساب مؤشرات كفاءة المعدات (OEE) ومعدلات الفاقد مجدول للمرحلة الخامسة.\n\nجميع مؤشرات المصنع الحالية تُحسب لحظياً وبدقة من قاعدة البيانات عبر لوحة تحكم المصنع.'
+          : 'Official analytical PDF and Excel exports, along with OEE and timber scrap yields, are scheduled for Phase 5.\n\nReal-time factory KPIs are calculated live from the local database on the Factory Dashboard.',
+      actionLabel: isArabic ? 'الانتقال إلى لوحة التحكم' : 'Go to Dashboard',
+      onAction: () {
+        Navigator.of(context).pop();
+        FurniFlowNavigationShell.switchToTab(context, 0);
+      },
       isDark: isDark,
       isArabic: isArabic,
     );
@@ -995,18 +1209,326 @@ class MoreScreen extends StatelessWidget {
     bool isDark,
     bool isArabic,
   ) {
-    _showSimpleInfoModal(
-      context,
-      title: isArabic ? 'مركز الإشعارات والتنبيهات' : 'Shop Floor Alert Feed',
-      body: isArabic
-          ? '• [عاجل] خشب زان روماني وصل إلى حد إعادة الطلب الأدنى (المخزن)\n'
-                '• [تنبيه] تكدس 8 كروت تشغيل في كابينة الدهان (ورش دمياط)\n'
-                '• [جودة] تم فحص طقم سفرة ميلانو بنجاح بدون ملاحظات'
-          : '• [Urgent] Beechwood stock reached reorder limit (Warehouse)\n'
-                '• [Warning] 8 work orders queued at finishing booth (Damietta)\n'
-                '• [QC] Dining set inspected with 0 defects',
-      isDark: isDark,
-      isArabic: isArabic,
+    final dashboard = context.read<FactoryDashboardProvider?>();
+    final delayedCount = dashboard?.delayedOrdersCount ?? 0;
+    final lowStockCount = dashboard?.lowStockMaterialsCount ?? 0;
+    final totalAlerts = delayedCount + lowStockCount;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.notifications_active_rounded,
+                  color: totalAlerts > 0
+                      ? AppColors.statusPending
+                      : (isDark ? AppColors.woodLight : AppColors.woodPrimary),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isArabic
+                        ? 'مركز الإشعارات والتنبيهات الميدانية'
+                        : 'Shop Floor Alert Feed',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (totalAlerts == 0) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkBackground
+                      : AppColors.lightBackground,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.statusCompleted,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        isArabic
+                            ? 'جميع مؤشرات المصنع طبيعية — لا توجد طلبات متأخرة أو خامات منخفضة الرصيد حالياً.'
+                            : 'All shop floor metrics normal — no delayed orders or low inventory alerts.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              if (lowStockCount > 0)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusRework.withAlpha(isDark ? 40 : 25),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.statusRework.withAlpha(100),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.inventory_2_rounded,
+                        color: AppColors.statusRework,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isArabic
+                                  ? 'تنبيه مخزون: $lowStockCount خامات قاربت على النفاد'
+                                  : 'Inventory: $lowStockCount materials below safety threshold',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isArabic
+                                  ? 'توجد خامات بلغت حد إعادة الطلب الأدنى أو أقل.'
+                                  : 'Stock levels reached minimum threshold. Action needed.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          FurniFlowNavigationShell.switchToTab(context, 3);
+                        },
+                        child: Text(isArabic ? 'المخزن' : 'View'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (delayedCount > 0)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusPending.withAlpha(isDark ? 40 : 25),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.statusPending.withAlpha(100),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        color: AppColors.statusPending,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isArabic
+                                  ? 'تنبيه تأخير: $delayedCount طلب تجاوز موعد التسليم'
+                                  : 'Delay: $delayedCount order past promised delivery date',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isArabic
+                                  ? 'يرجى مراجعة قائمة الطلبات المتأخرة لتحديث جدول الشحن.'
+                                  : 'Please review delayed orders list to update dispatch schedule.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          FurniFlowNavigationShell.switchToTab(context, 1);
+                        },
+                        child: Text(isArabic ? 'الطلبات' : 'View'),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(isArabic ? 'إغلاق' : 'Close'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showHonestModuleStatusModal(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required String phaseText,
+    required String description,
+    required String actionLabel,
+    required VoidCallback onAction,
+    required bool isDark,
+    required bool isArabic,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  icon,
+                  color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
+                  size: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.woodPillDark
+                              : AppColors.woodPillLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          phaseText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.woodLight
+                                : AppColors.woodPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.darkBackground
+                    : AppColors.lightBackground,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+              ),
+              child: Text(
+                description,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(isArabic ? 'إغلاق' : 'Close'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onAction,
+                    child: Text(actionLabel),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -41,6 +41,9 @@ class AppDatabase {
     final db = await openDatabase(
       dbPath,
       version: 1,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
       onCreate: (db, version) async {
         await createTables(db);
         await seedInitialFactoryData(db);
@@ -68,9 +71,19 @@ class AppDatabase {
   }
 
   Future<void> seedInitialFactoryData(Database db) async {
+    // Idempotency guard: seed only on a fresh database
+    final existingCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}',
+    );
+    final count = existingCountResult.isNotEmpty
+        ? (existingCountResult.first['count'] as int? ?? 0)
+        : 0;
+    if (count > 0) return;
+
     final now = DateTime.now().toIso8601String();
 
-    // 1. Seed Raw Materials
+    // 1. Raw Materials (8 materials)
+    // Stock is mathematically consistent: stock = Sum(inbound) - Sum(issues + scrap)
     final rawMaterials = [
       {
         'id': 'mat-001',
@@ -79,7 +92,7 @@ class AppDatabase {
         'name_en': 'Romanian Steamed Beechwood',
         'category': 'Timber',
         'unit': 'متر مكعب (m3)',
-        'current_stock': 24.5,
+        'current_stock': 24.3,
         'min_threshold': 8.0,
         'average_cost': 28500.0,
         'updated_at': now,
@@ -103,7 +116,7 @@ class AppDatabase {
         'name_en': 'Thai MDF Boards 18mm',
         'category': 'Boards',
         'unit': 'لوح (Sheet)',
-        'current_stock': 180.0,
+        'current_stock': 189.0,
         'min_threshold': 50.0,
         'average_cost': 920.0,
         'updated_at': now,
@@ -115,7 +128,7 @@ class AppDatabase {
         'name_en': 'Natural Oak Wood Veneer',
         'category': 'Veneer',
         'unit': 'متر مربع (m2)',
-        'current_stock': 650.0,
+        'current_stock': 618.0,
         'min_threshold': 150.0,
         'average_cost': 140.0,
         'updated_at': now,
@@ -127,7 +140,7 @@ class AppDatabase {
         'name_en': 'High-Density Foam D33',
         'category': 'Upholstery',
         'unit': 'متر مكعب (m3)',
-        'current_stock': 16.5,
+        'current_stock': 5.3, // <= 6.0 (Low Stock Alert)
         'min_threshold': 6.0,
         'average_cost': 5800.0,
         'updated_at': now,
@@ -139,7 +152,7 @@ class AppDatabase {
         'name_en': 'Stain-Resistant Velvet Fabric',
         'category': 'Upholstery',
         'unit': 'متر طولي (m)',
-        'current_stock': 320.0,
+        'current_stock': 316.0,
         'min_threshold': 80.0,
         'average_cost': 260.0,
         'updated_at': now,
@@ -151,7 +164,7 @@ class AppDatabase {
         'name_en': 'Italian Polyurethane & Lacquer',
         'category': 'Finishes',
         'unit': 'لتر (L)',
-        'current_stock': 95.0,
+        'current_stock': 38.0,
         'min_threshold': 30.0,
         'average_cost': 380.0,
         'updated_at': now,
@@ -163,7 +176,7 @@ class AppDatabase {
         'name_en': 'Soft-Close Concealed Hinges & Slides',
         'category': 'Hardware',
         'unit': 'طقم (Set)',
-        'current_stock': 240.0,
+        'current_stock': 52.0, // <= 60.0 (Low Stock Alert)
         'min_threshold': 60.0,
         'average_cost': 350.0,
         'updated_at': now,
@@ -174,25 +187,25 @@ class AppDatabase {
       await db.insert(DatabaseTables.tableRawMaterials, mat);
     }
 
-    // 2. Seed Customers in Damietta & Mansoura & Cairo
+    // 2. Customers (8 customers across Damietta, Mansoura, New Damietta, Cairo, Gamasa, Tanta)
     final customers = [
       {
         'id': 'cust-001',
         'name': 'معرض روتانا للأثاث الفاخر - شطا',
         'phone': '01009876543',
-        'city': 'دمياط (مدينة دمياط للأثاث)',
+        'city': 'دمياط (مدينة دمياط للأثاث - شطا)',
         'address': 'هنجر 12، مجمع معارض شطا',
         'customer_type': 'Showroom',
-        'created_at': now,
+        'created_at': '2026-09-01T09:00:00',
       },
       {
         'id': 'cust-002',
         'name': 'شركة الأندلس للتجهيزات الفندقية',
         'phone': '01223456789',
         'city': 'المنصورة',
-        'address': 'شارع المشاية السفلية، أمام نادي الجزيرة',
+        'address': 'شارع المشاية السفلية، أمام جزيرة الورد',
         'customer_type': 'Contractor',
-        'created_at': now,
+        'created_at': '2026-09-05T11:00:00',
       },
       {
         'id': 'cust-003',
@@ -201,16 +214,52 @@ class AppDatabase {
         'city': 'دمياط الجديدة',
         'address': 'المنطقة الصناعية الثانية، بلوك 14',
         'customer_type': 'Wholesale',
-        'created_at': now,
+        'created_at': '2026-09-10T14:30:00',
       },
       {
         'id': 'cust-004',
         'name': 'المهندس كريم التميمي (فيلا التجمع)',
         'phone': '01055566778',
         'city': 'القاهرة',
-        'address': 'حي النرجس، التجمع الخامس',
+        'address': 'حي النرجس، التجمع الخامس، فيلا 24',
         'customer_type': 'Retail',
-        'created_at': now,
+        'created_at': '2026-09-15T16:00:00',
+      },
+      {
+        'id': 'cust-005',
+        'name': 'فيلا د. طارق عبد الرحمن',
+        'phone': '01099887766',
+        'city': 'المنصورة',
+        'address': 'حي توريل، شارع سعد زغلول',
+        'customer_type': 'Retail',
+        'created_at': '2026-09-20T10:00:00',
+      },
+      {
+        'id': 'cust-006',
+        'name': 'منتجع وقرية النورس السياحية',
+        'phone': '01287654321',
+        'city': 'جمصة (الدقهلية)',
+        'address': 'شاطئ الكرنك، منطقة الفنادق',
+        'customer_type': 'Commercial',
+        'created_at': '2026-09-25T13:00:00',
+      },
+      {
+        'id': 'cust-007',
+        'name': 'معرض الموبيليا الحديثة',
+        'phone': '01144332211',
+        'city': 'دمياط',
+        'address': 'شارع عبد الرحيم نافع، تقاطع الجلاء',
+        'customer_type': 'Showroom',
+        'created_at': '2026-09-28T15:30:00',
+      },
+      {
+        'id': 'cust-008',
+        'name': 'مكتب الأركان للتصميم والديكور',
+        'phone': '01033221144',
+        'city': 'طنطا',
+        'address': 'شارع الجيش، برج الأطباء',
+        'customer_type': 'Designer',
+        'created_at': '2026-10-01T12:00:00',
       },
     ];
 
@@ -218,7 +267,7 @@ class AppDatabase {
       await db.insert(DatabaseTables.tableCustomers, cust);
     }
 
-    // 3. Seed Products
+    // 3. Products (5 standard models)
     final products = [
       {
         'id': 'prod-001',
@@ -231,7 +280,7 @@ class AppDatabase {
         'dimensions': 'دولاب: 280x65x230 سم / سرير: 180x200 سم',
         'base_price': 85000.0,
         'image_url': 'assets/images/bedroom_classic.jpg',
-        'created_at': now,
+        'created_at': '2026-08-01T08:00:00',
       },
       {
         'id': 'prod-002',
@@ -243,7 +292,7 @@ class AppDatabase {
         'dimensions': 'سفرة: 240x110x78 سم / بوفيه: 220x55x95 سم',
         'base_price': 72000.0,
         'image_url': 'assets/images/dining_set.jpg',
-        'created_at': now,
+        'created_at': '2026-08-01T08:30:00',
       },
       {
         'id': 'prod-003',
@@ -256,7 +305,7 @@ class AppDatabase {
         'dimensions': 'كنبة 3: 230x95 سم / فوتيه: 90x85 سم',
         'base_price': 58000.0,
         'image_url': 'assets/images/salon_set.jpg',
-        'created_at': now,
+        'created_at': '2026-08-01T09:00:00',
       },
       {
         'id': 'prod-004',
@@ -268,7 +317,7 @@ class AppDatabase {
         'dimensions': '320x240x85 سم',
         'base_price': 42000.0,
         'image_url': 'assets/images/living_corner.jpg',
-        'created_at': now,
+        'created_at': '2026-08-01T09:30:00',
       },
       {
         'id': 'prod-005',
@@ -280,7 +329,7 @@ class AppDatabase {
         'dimensions': 'حسب مقاسات المعاينة (وحدات علوية وسفلية)',
         'base_price': 65000.0,
         'image_url': 'assets/images/kitchen_acrylic.jpg',
-        'created_at': now,
+        'created_at': '2026-08-01T10:00:00',
       },
     ];
 
@@ -288,16 +337,55 @@ class AppDatabase {
       await db.insert(DatabaseTables.tableProducts, prod);
     }
 
-    // 4. Seed BOM & Items for Product 1 (Bedroom)
-    await db.insert(DatabaseTables.tableBoms, {
-      'id': 'bom-001',
-      'product_id': 'prod-001',
-      'version': 'v3.2-Final-Approved',
-      'total_estimated_cost': 46800.0,
-      'notes': 'معيار دمياط لغرفة النوم الكلاسيكية: فاقد خشب 7%، فاقد قشرة 8%',
-      'is_active': 1,
-    });
+    // 4. BOMs for all products
+    final boms = [
+      {
+        'id': 'bom-001',
+        'product_id': 'prod-001',
+        'version': 'v3.2',
+        'total_estimated_cost': 46800.0,
+        'notes': 'معيار دمياط لغرفة النوم الكلاسيكية: فاقد خشب 7%، فاقد قشرة 8%',
+        'is_active': 1,
+      },
+      {
+        'id': 'bom-002',
+        'product_id': 'prod-002',
+        'version': 'v2.1',
+        'total_estimated_cost': 39600.0,
+        'notes': 'سفرة 8 كراسي وبوفيه: فاقد زان 7%، فاقد رخام ودهان 5%',
+        'is_active': 1,
+      },
+      {
+        'id': 'bom-003',
+        'product_id': 'prod-003',
+        'version': 'v2.0',
+        'total_estimated_cost': 31900.0,
+        'notes': 'صالون 5 قطع: شاسيه زان ثقيل، قماش قطيفة تركي، إسفنج 33',
+        'is_active': 1,
+      },
+      {
+        'id': 'bom-004',
+        'product_id': 'prod-004',
+        'version': 'v1.5',
+        'total_estimated_cost': 23100.0,
+        'notes': 'ركنة L مع ميكانيزم سرير تركي وسحارة تخزين هيدروليك',
+        'is_active': 1,
+      },
+      {
+        'id': 'bom-005',
+        'product_id': 'prod-005',
+        'version': 'v2.0',
+        'total_estimated_cost': 35750.0,
+        'notes': 'مطبخ أكريليك مقاوم للماء، مفصلات وسكك بلوم هيدروليك',
+        'is_active': 1,
+      },
+    ];
 
+    for (final bom in boms) {
+      await db.insert(DatabaseTables.tableBoms, bom);
+    }
+
+    // BOM Items for Product 1 (Bedroom)
     final bomItems = [
       {
         'id': 'bi-001',
@@ -371,279 +459,711 @@ class AppDatabase {
       await db.insert(DatabaseTables.tableBomItems, bi);
     }
 
-    // 5. Seed Initial Sales Orders to precisely match the user reference metrics:
-    // "In Production: 34", "Total Orders: 128"
-    // We create realistic entries with 34 inProduction and 94 completed/ready/confirmed = total 128!
-    // To ensure blazing performance, we insert active detailed records and bulk statistical balance.
-
-    final detailedOrders = [
+    // 5. Sales Orders: 18 realistic orders across all 6 statuses
+    // Breakdown: 1 draft, 2 confirmed, 6 inProduction, 4 readyForDelivery, 4 delivered, 1 cancelled = 18 total.
+    // 1 order is overdue (so-09 promised date was 2026-10-20), triggering the delayed-order dashboard alert!
+    final salesOrders = [
+      // 1 Draft
       {
-        'id': 'so-1001',
-        'order_number': 'SO-2026-1042',
+        'id': 'so-01',
+        'order_number': 'SO-2026-0101',
+        'customer_id': 'cust-005',
+        'total_amount': 72000.0,
+        'advance_payment': 0.0,
+        'remaining_balance': 72000.0,
+        'status': 'draft',
+        'order_date': '2026-10-28T10:00:00',
+        'promised_delivery_date': '2026-12-15T18:00:00',
+        'notes': 'مقايسة مبدئية لغرفة سفرة نيوكلاسيك لفيلا توريل بالمنصورة.',
+      },
+      // 2 Confirmed
+      {
+        'id': 'so-02',
+        'order_number': 'SO-2026-0102',
+        'customer_id': 'cust-008',
+        'total_amount': 85000.0,
+        'advance_payment': 40000.0,
+        'remaining_balance': 45000.0,
+        'status': 'confirmed',
+        'order_date': '2026-10-26T11:00:00',
+        'promised_delivery_date': '2026-11-28T16:00:00',
+        'notes': 'غرفة نوم ماستر كلاسيك لمشروع فيلا بطنطا، تم استلام العربون.',
+      },
+      {
+        'id': 'so-03',
+        'order_number': 'SO-2026-0103',
+        'customer_id': 'cust-007',
+        'total_amount': 84000.0,
+        'advance_payment': 40000.0,
+        'remaining_balance': 44000.0,
+        'status': 'confirmed',
+        'order_date': '2026-10-27T14:30:00',
+        'promised_delivery_date': '2026-11-30T17:00:00',
+        'notes': 'ركنتان مودرن لمعرض الموبيليا بدمياط، جاري تجهيز الرسومات التنفيذية.',
+      },
+      // 6 In Production
+      {
+        'id': 'so-04',
+        'order_number': 'SO-2026-0104',
         'customer_id': 'cust-001',
         'total_amount': 170000.0,
         'advance_payment': 80000.0,
         'remaining_balance': 90000.0,
         'status': 'inProduction',
-        'order_date': '2026-10-01T10:00:00',
-        'promised_delivery_date': '2026-10-25T18:00:00',
-        'notes':
-            'أوردر غرفتين نوم ماستر كلاسيك لمعرض شطا بدمياط، دهان بني بندقي نصف لامع.',
+        'order_date': '2026-10-02T09:00:00',
+        'promised_delivery_date': '2026-11-15T18:00:00',
+        'notes': 'غرفتان نوم ماستر لمعرض شطا، دهان أستر بندقي فاخر.',
       },
       {
-        'id': 'so-1002',
-        'order_number': 'SO-2026-1043',
+        'id': 'so-05',
+        'order_number': 'SO-2026-0105',
         'customer_id': 'cust-002',
         'total_amount': 216000.0,
         'advance_payment': 100000.0,
         'remaining_balance': 116000.0,
         'status': 'inProduction',
-        'order_date': '2026-10-03T11:30:00',
-        'promised_delivery_date': '2026-10-28T16:00:00',
-        'notes':
-            '3 غرف سفرة نيوكلاسيك لفندق الجزيرة بالمنصورة مع شحن وتركيب بالموقع.',
+        'order_date': '2026-10-05T10:30:00',
+        'promised_delivery_date': '2026-11-20T16:00:00',
+        'notes': '3 غرف سفرة نيوكلاسيك لفندق بالمنصورة مع شحن وتركيب بالموقع.',
       },
       {
-        'id': 'so-1003',
-        'order_number': 'SO-2026-1044',
+        'id': 'so-06',
+        'order_number': 'SO-2026-0106',
         'customer_id': 'cust-003',
         'total_amount': 116000.0,
         'advance_payment': 60000.0,
         'remaining_balance': 56000.0,
         'status': 'inProduction',
-        'order_date': '2026-10-05T09:15:00',
-        'promised_delivery_date': '2026-10-30T17:00:00',
-        'notes': 'صالونين مودرن قماش قطيفة رمادي بيترولي لتصدير الخليج.',
+        'order_date': '2026-10-08T11:00:00',
+        'promised_delivery_date': '2026-11-18T17:00:00',
+        'notes': 'صالونان مودرن دمياطي قماش قطيفة رمادي بيترولي لتصدير الخليج.',
       },
       {
-        'id': 'so-1004',
-        'order_number': 'SO-2026-1045',
+        'id': 'so-07',
+        'order_number': 'SO-2026-0107',
+        'customer_id': 'cust-004',
+        'total_amount': 42000.0,
+        'advance_payment': 25000.0,
+        'remaining_balance': 17000.0,
+        'status': 'inProduction',
+        'order_date': '2026-10-12T13:00:00',
+        'promised_delivery_date': '2026-11-25T15:00:00',
+        'notes': 'ركنة ليفنج كورنر أمريكان ميكانيزم تركي لفيلا التجمع.',
+      },
+      {
+        'id': 'so-08',
+        'order_number': 'SO-2026-0108',
+        'customer_id': 'cust-006',
+        'total_amount': 65000.0,
+        'advance_payment': 35000.0,
+        'remaining_balance': 30000.0,
+        'status': 'inProduction',
+        'order_date': '2026-10-15T15:00:00',
+        'promised_delivery_date': '2026-11-22T14:00:00',
+        'notes': 'مطبخ أكريليك متكامل لمطعم منتجع النورس بجمصة.',
+      },
+      {
+        'id': 'so-09',
+        'order_number': 'SO-2026-0109',
+        'customer_id': 'cust-001',
+        'total_amount': 85000.0,
+        'advance_payment': 45000.0,
+        'remaining_balance': 40000.0,
+        'status': 'inProduction',
+        'order_date': '2026-09-25T10:00:00',
+        'promised_delivery_date': '2026-10-20T18:00:00', // OVERDUE (Delayed)
+        'notes': 'غرفة نوم ماستر متأخرة بسبب إعادة كبس القشرة بمرحلة الصنفرة.',
+      },
+      // 4 Ready for Delivery
+      {
+        'id': 'so-10',
+        'order_number': 'SO-2026-0110',
         'customer_id': 'cust-004',
         'total_amount': 85000.0,
         'advance_payment': 50000.0,
         'remaining_balance': 35000.0,
         'status': 'readyForDelivery',
-        'order_date': '2026-09-20T14:00:00',
-        'promised_delivery_date': '2026-10-12T12:00:00',
-        'notes': 'غرفة نوم كاملة مع دولاب مفصلي لفيلا التجمع الخامس.',
+        'order_date': '2026-09-18T09:00:00',
+        'promised_delivery_date': '2026-11-10T12:00:00',
+        'notes': 'غرفة نوم كاملة اجتازت فحص الجودة ومغلفة بكرتون مقوى وفوم.',
       },
       {
-        'id': 'so-1005',
-        'order_number': 'SO-2026-1046',
-        'customer_id': 'cust-001',
-        'total_amount': 65000.0,
-        'advance_payment': 35000.0,
-        'remaining_balance': 30000.0,
-        'status': 'confirmed',
-        'order_date': '2026-10-08T15:00:00',
+        'id': 'so-11',
+        'order_number': 'SO-2026-0111',
+        'customer_id': 'cust-005',
+        'total_amount': 58000.0,
+        'advance_payment': 40000.0,
+        'remaining_balance': 18000.0,
+        'status': 'readyForDelivery',
+        'order_date': '2026-09-20T11:00:00',
+        'promised_delivery_date': '2026-11-08T16:00:00',
+        'notes': 'صالون مودرن جاهز بالهنجر في انتظار سيارة النقل للمنصورة.',
+      },
+      {
+        'id': 'so-12',
+        'order_number': 'SO-2026-0112',
+        'customer_id': 'cust-002',
+        'total_amount': 144000.0,
+        'advance_payment': 100000.0,
+        'remaining_balance': 44000.0,
+        'status': 'readyForDelivery',
+        'order_date': '2026-09-22T14:00:00',
         'promised_delivery_date': '2026-11-05T14:00:00',
-        'notes': 'مطبخ أكريليك متكامل لمعرض دمياط مع وحدات ليد مخفية.',
+        'notes': 'غرفتا سفرة فندقية جاهزة بمستودع شطا للتسليم الميداني.',
+      },
+      {
+        'id': 'so-13',
+        'order_number': 'SO-2026-0113',
+        'customer_id': 'cust-007',
+        'total_amount': 65000.0,
+        'advance_payment': 50000.0,
+        'remaining_balance': 15000.0,
+        'status': 'readyForDelivery',
+        'order_date': '2026-09-24T16:00:00',
+        'promised_delivery_date': '2026-11-12T17:00:00',
+        'notes': 'وحدات مطبخ أكريليك جاهزة بالكرتون للمعاينة والتحميل.',
+      },
+      // 4 Delivered
+      {
+        'id': 'so-14',
+        'order_number': 'SO-2026-0114',
+        'customer_id': 'cust-003',
+        'total_amount': 232000.0,
+        'advance_payment': 232000.0,
+        'remaining_balance': 0.0,
+        'status': 'delivered',
+        'order_date': '2026-08-10T10:00:00',
+        'promised_delivery_date': '2026-09-15T18:00:00',
+        'notes': '4 صالونات مودرن شُحنت لميناء دمياط مع إذن الاستلام ومحضر الفحص.',
+      },
+      {
+        'id': 'so-15',
+        'order_number': 'SO-2026-0115',
+        'customer_id': 'cust-001',
+        'total_amount': 170000.0,
+        'advance_payment': 170000.0,
+        'remaining_balance': 0.0,
+        'status': 'delivered',
+        'order_date': '2026-08-15T12:00:00',
+        'promised_delivery_date': '2026-09-20T17:00:00',
+        'notes': 'غرفتان نوم كلاسيك سلمت لمعرض شطا مع شهادة الضمان.',
+      },
+      {
+        'id': 'so-16',
+        'order_number': 'SO-2026-0116',
+        'customer_id': 'cust-004',
+        'total_amount': 72000.0,
+        'advance_payment': 72000.0,
+        'remaining_balance': 0.0,
+        'status': 'delivered',
+        'order_date': '2026-08-20T14:00:00',
+        'promised_delivery_date': '2026-09-25T16:00:00',
+        'notes': 'سفرة كاملة مع 8 كراسي تم تركيبها بفيلا التجمع الخامس بنجاح.',
+      },
+      {
+        'id': 'so-17',
+        'order_number': 'SO-2026-0117',
+        'customer_id': 'cust-006',
+        'total_amount': 84000.0,
+        'advance_payment': 84000.0,
+        'remaining_balance': 0.0,
+        'status': 'delivered',
+        'order_date': '2026-08-25T15:00:00',
+        'promised_delivery_date': '2026-09-30T18:00:00',
+        'notes': 'ركنتان ليفنج سلمت لشاليهات قرية النورس بجمصة وتم السداد بالكامل.',
+      },
+      // 1 Cancelled
+      {
+        'id': 'so-18',
+        'order_number': 'SO-2026-0118',
+        'customer_id': 'cust-005',
+        'total_amount': 85000.0,
+        'advance_payment': 0.0,
+        'remaining_balance': 85000.0,
+        'status': 'cancelled',
+        'order_date': '2026-09-12T09:00:00',
+        'promised_delivery_date': '2026-10-15T16:00:00',
+        'notes': 'تم إلغاء الطلب بناءً على رغبة العميل قبل بدء النجارة.',
       },
     ];
 
-    for (final ord in detailedOrders) {
+    for (final ord in salesOrders) {
       await db.insert(DatabaseTables.tableSalesOrders, ord);
     }
 
-    // Seed Order Items for detailed orders
-    await db.insert(DatabaseTables.tableOrderItems, {
-      'id': 'item-001',
-      'order_id': 'so-1001',
-      'product_id': 'prod-001',
-      'quantity': 2,
-      'unit_price': 85000.0,
-      'customization_notes': 'دهان أستر إيطالي بندقي، قشرة أرو مفرودة بدقة',
-    });
+    // Order Items for all 18 sales orders (FKs point to sales_orders and products)
+    final orderItems = [
+      {'id': 'oi-01', 'order_id': 'so-01', 'product_id': 'prod-002', 'quantity': 1, 'unit_price': 72000.0, 'customization_notes': 'بوفيه رخام كرارا إيطالي'},
+      {'id': 'oi-02', 'order_id': 'so-02', 'product_id': 'prod-001', 'quantity': 1, 'unit_price': 85000.0, 'customization_notes': 'دهان أستر بني جوزي نصف لامع'},
+      {'id': 'oi-03', 'order_id': 'so-03', 'product_id': 'prod-004', 'quantity': 2, 'unit_price': 42000.0, 'customization_notes': 'قماش قطيفة كافيه مقاوم للماء'},
+      {'id': 'oi-04', 'order_id': 'so-04', 'product_id': 'prod-001', 'quantity': 2, 'unit_price': 85000.0, 'customization_notes': 'قشرة أرو مفرودة بدقة'},
+      {'id': 'oi-05', 'order_id': 'so-05', 'product_id': 'prod-002', 'quantity': 3, 'unit_price': 72000.0, 'customization_notes': 'تنجيد جلد مقلوب زيتي'},
+      {'id': 'oi-06', 'order_id': 'so-06', 'product_id': 'prod-003', 'quantity': 2, 'unit_price': 58000.0, 'customization_notes': 'قماش قطيفة بيترولي وأرجل خشب زان مجفف'},
+      {'id': 'oi-07', 'order_id': 'so-07', 'product_id': 'prod-004', 'quantity': 1, 'unit_price': 42000.0, 'customization_notes': 'ميكانيزم سرير تركي وسحارة هيدروليك'},
+      {'id': 'oi-08', 'order_id': 'so-08', 'product_id': 'prod-005', 'quantity': 1, 'unit_price': 65000.0, 'customization_notes': 'وحدات أكريليك مقاومة للرطوبة وليد مخفي'},
+      {'id': 'oi-09', 'order_id': 'so-09', 'product_id': 'prod-001', 'quantity': 1, 'unit_price': 85000.0, 'customization_notes': 'إعادة معالجة قشرة الأرو في مرحلة الصنفرة'},
+      {'id': 'oi-10', 'order_id': 'so-10', 'product_id': 'prod-001', 'quantity': 1, 'unit_price': 85000.0, 'customization_notes': 'تشطيب فاخر مع فحص جودة نهائي'},
+      {'id': 'oi-11', 'order_id': 'so-11', 'product_id': 'prod-003', 'quantity': 1, 'unit_price': 58000.0, 'customization_notes': 'صالون مودرن دمياطي مع ترابيزة زان'},
+      {'id': 'oi-12', 'order_id': 'so-12', 'product_id': 'prod-002', 'quantity': 2, 'unit_price': 72000.0, 'customization_notes': 'غرفتا سفرة فندقية لفندق المنصورة'},
+      {'id': 'oi-13', 'order_id': 'so-13', 'product_id': 'prod-005', 'quantity': 1, 'unit_price': 65000.0, 'customization_notes': 'مطبخ أكريليك مغلف بالكرتون'},
+      {'id': 'oi-14', 'order_id': 'so-14', 'product_id': 'prod-003', 'quantity': 4, 'unit_price': 58000.0, 'customization_notes': 'صالونات تصدير مغلفة بحماية شحن بحري'},
+      {'id': 'oi-15', 'order_id': 'so-15', 'product_id': 'prod-001', 'quantity': 2, 'unit_price': 85000.0, 'customization_notes': 'غرفتا نوم لمعرض شطا'},
+      {'id': 'oi-16', 'order_id': 'so-16', 'product_id': 'prod-002', 'quantity': 1, 'unit_price': 72000.0, 'customization_notes': 'سفرة 8 كراسي وبوفيه فيلا التجمع'},
+      {'id': 'oi-17', 'order_id': 'so-17', 'product_id': 'prod-004', 'quantity': 2, 'unit_price': 42000.0, 'customization_notes': 'ركنتان ليفنج لشاليهات جمصة'},
+      {'id': 'oi-18', 'order_id': 'so-18', 'product_id': 'prod-001', 'quantity': 1, 'unit_price': 85000.0, 'customization_notes': 'ملغي قبل البدء'},
+    ];
 
-    await db.insert(DatabaseTables.tableOrderItems, {
-      'id': 'item-002',
-      'order_id': 'so-1002',
-      'product_id': 'prod-002',
-      'quantity': 3,
-      'unit_price': 72000.0,
-      'customization_notes':
-          'كراسي سفرة تنجيد جلد مقلوب زيتي ورخام كرارا طبيعي',
-    });
-
-    // Populate remaining to ensure:
-    // In Production total = 34
-    // Total Orders = 128
-    // 3 inProduction detailed inserted above -> insert 31 more inProduction
-    final batch = db.batch();
-    for (int i = 1; i <= 31; i++) {
-      final id = 'so-inprod-$i';
-      final seq = 1046 + i;
-      batch.insert(DatabaseTables.tableSalesOrders, {
-        'id': id,
-        'order_number': 'SO-2026-$seq',
-        'customer_id': i % 2 == 0 ? 'cust-001' : 'cust-002',
-        'total_amount': 55000.0 + (i * 1200),
-        'advance_payment': 30000.0,
-        'remaining_balance': 25000.0 + (i * 1200),
-        'status': 'inProduction',
-        'order_date': '2026-10-02T08:00:00',
-        'promised_delivery_date': '2026-10-29T16:00:00',
-        'notes': 'أمر تشغيل قيد المراحل الإنتاجية - ورش دمياط والمنصورة',
-      });
-      batch.insert(DatabaseTables.tableOrderItems, {
-        'id': 'item-inprod-$i',
-        'order_id': id,
-        'product_id': i % 3 == 0
-            ? 'prod-003'
-            : (i % 2 == 0 ? 'prod-002' : 'prod-001'),
-        'quantity': 1,
-        'unit_price': 55000.0 + (i * 1200),
-        'customization_notes': 'مواصفات قياسية معتمدة',
-      });
+    for (final item in orderItems) {
+      await db.insert(DatabaseTables.tableOrderItems, item);
     }
 
-    // Now insert completed/delivered orders so that total orders = 128
-    // We already have 5 detailed orders + 31 batch = 36 total orders.
-    // 128 - 36 = 92 orders to insert.
-    for (int i = 1; i <= 92; i++) {
-      final id = 'so-comp-$i';
-      final seq = 1077 + i;
-      final isDelivered = i % 2 == 0;
-      batch.insert(DatabaseTables.tableSalesOrders, {
-        'id': id,
-        'order_number': 'SO-2026-$seq',
-        'customer_id': i % 4 == 0
-            ? 'cust-004'
-            : (i % 3 == 0 ? 'cust-003' : 'cust-001'),
-        'total_amount': 60000.0 + (i * 800),
-        'advance_payment': 60000.0 + (i * 800),
-        'remaining_balance': 0.0,
-        'status': isDelivered ? 'delivered' : 'readyForDelivery',
-        'order_date': '2026-08-15T09:00:00',
-        'promised_delivery_date': '2026-09-10T15:00:00',
-        'notes': 'طلب منتهي ومسلم بالكامل مع شهادة الضمان ومحضر الاستلام POD.',
-      });
-    }
-    await batch.commit(noResult: true);
-
-    // 6. Seed Manufacturing Order & Routing Work Centers for MO-2026-0889
-    await db.insert(DatabaseTables.tableManufacturingOrders, {
-      'id': 'mo-001',
-      'mo_number': 'MO-2026-0889',
-      'sales_order_id': 'so-1001',
-      'product_id': 'prod-001',
-      'bom_id': 'bom-001',
-      'quantity': 2,
-      'status': 'inProgress',
-      'start_date': '2026-10-02T08:00:00',
-      'target_date': '2026-10-24T18:00:00',
-      'estimated_cost': 93600.0,
-      'actual_cost': 96200.0,
-    });
-
-    // 6 Routing Steps (Work Centers)
-    final workOrders = [
+    // 6. Manufacturing Orders for In-Production (6), Ready (4), and Delivered (4) = 14 MOs
+    final manufacturingOrders = [
+      // 6 In-Production MOs
       {
-        'id': 'wo-001',
-        'mo_id': 'mo-001',
-        'step_number': 1,
-        'work_center': 'carpentry',
-        'assigned_artisan': 'الأسطى حسني الدسوقي',
-        'status': 'completed',
-        'planned_hours': 36.0,
-        'actual_hours': 35.5,
-        'notes':
-            'تم قص الشاسيهات وتجميع الهياكل بنجاح مع مطابقة زوايا النقر واللسان.',
-      },
-      {
-        'id': 'wo-002',
-        'mo_id': 'mo-001',
-        'step_number': 2,
-        'work_center': 'cncMachining',
-        'assigned_artisan': 'م. أحمد شلبي',
-        'status': 'completed',
-        'planned_hours': 14.0,
-        'actual_hours': 13.0,
-        'notes':
-            'تفريغ ونحت حلايا الأويمة والرسم الهندسي على ماكينة 5-Axis CNC.',
-      },
-      {
-        'id': 'wo-003',
-        'mo_id': 'mo-001',
-        'step_number': 3,
-        'work_center': 'prepSanding',
-        'assigned_artisan': 'الأسطى فريد البنا',
-        'status': 'completed',
-        'planned_hours': 24.0,
-        'actual_hours': 26.0,
-        'notes': 'كبس قشرة الأرو الطبيعي وصنفرة دقيقة بحبيبات 180 ثم 320.',
-      },
-      {
-        'id': 'wo-004',
-        'mo_id': 'mo-001',
-        'step_number': 4,
-        'work_center': 'paintingFinishing',
-        'assigned_artisan': 'المعلم شعبان رضوان',
+        'id': 'mo-001',
+        'mo_number': 'MO-2026-0889',
+        'sales_order_id': 'so-04',
+        'product_id': 'prod-001',
+        'bom_id': 'bom-001',
+        'quantity': 2,
         'status': 'inProgress',
-        'planned_hours': 40.0,
-        'actual_hours': 28.0,
-        'notes':
-            'تطبيق أساس البولي يوريثان وتعتيق الأستر باللون البندقي الفاخر.',
+        'start_date': '2026-10-03T08:00:00',
+        'target_date': '2026-11-14T18:00:00',
+        'estimated_cost': 93600.0,
+        'actual_cost': 96200.0,
       },
       {
-        'id': 'wo-005',
-        'mo_id': 'mo-001',
-        'step_number': 5,
-        'work_center': 'upholstery',
-        'assigned_artisan': 'الأسطى رامي السعيد',
-        'status': 'pending',
-        'planned_hours': 18.0,
-        'actual_hours': 0.0,
-        'notes': 'تنجيد كابوتينيه رأس السرير مع إسفنج كثافة 33.',
+        'id': 'mo-002',
+        'mo_number': 'MO-2026-0890',
+        'sales_order_id': 'so-05',
+        'product_id': 'prod-002',
+        'bom_id': 'bom-002',
+        'quantity': 3,
+        'status': 'inProgress',
+        'start_date': '2026-10-06T08:00:00',
+        'target_date': '2026-11-19T18:00:00',
+        'estimated_cost': 118800.0,
+        'actual_cost': 86000.0,
       },
       {
-        'id': 'wo-006',
-        'mo_id': 'mo-001',
-        'step_number': 6,
-        'work_center': 'assembly',
-        'assigned_artisan': 'فريق التركيبات 1',
-        'status': 'pending',
-        'planned_hours': 16.0,
-        'actual_hours': 0.0,
-        'notes':
-            'تجميع الأدراج، مفصلات بلوم، والفحص النهائي قبل التغليف بالكرتون والفوم.',
+        'id': 'mo-003',
+        'mo_number': 'MO-2026-0891',
+        'sales_order_id': 'so-06',
+        'product_id': 'prod-003',
+        'bom_id': 'bom-003',
+        'quantity': 2,
+        'status': 'inProgress',
+        'start_date': '2026-10-09T08:00:00',
+        'target_date': '2026-11-17T18:00:00',
+        'estimated_cost': 63800.0,
+        'actual_cost': 35000.0,
+      },
+      {
+        'id': 'mo-004',
+        'mo_number': 'MO-2026-0892',
+        'sales_order_id': 'so-07',
+        'product_id': 'prod-004',
+        'bom_id': 'bom-004',
+        'quantity': 1,
+        'status': 'inProgress',
+        'start_date': '2026-10-13T08:00:00',
+        'target_date': '2026-11-24T18:00:00',
+        'estimated_cost': 23100.0,
+        'actual_cost': 18500.0,
+      },
+      {
+        'id': 'mo-005',
+        'mo_number': 'MO-2026-0893',
+        'sales_order_id': 'so-08',
+        'product_id': 'prod-005',
+        'bom_id': 'bom-005',
+        'quantity': 1,
+        'status': 'inProgress',
+        'start_date': '2026-10-16T08:00:00',
+        'target_date': '2026-11-21T18:00:00',
+        'estimated_cost': 35750.0,
+        'actual_cost': 21000.0,
+      },
+      {
+        'id': 'mo-006',
+        'mo_number': 'MO-2026-0894',
+        'sales_order_id': 'so-09',
+        'product_id': 'prod-001',
+        'bom_id': 'bom-001',
+        'quantity': 1,
+        'status': 'delayed',
+        'start_date': '2026-09-26T08:00:00',
+        'target_date': '2026-10-19T18:00:00',
+        'estimated_cost': 46800.0,
+        'actual_cost': 42000.0,
+      },
+      // 4 Ready MOs (Completed production)
+      {
+        'id': 'mo-007',
+        'mo_number': 'MO-2026-0885',
+        'sales_order_id': 'so-10',
+        'product_id': 'prod-001',
+        'bom_id': 'bom-001',
+        'quantity': 1,
+        'status': 'completed',
+        'start_date': '2026-09-20T08:00:00',
+        'target_date': '2026-10-25T18:00:00',
+        'actual_completion_date': '2026-10-24T17:00:00',
+        'estimated_cost': 46800.0,
+        'actual_cost': 84500.0,
+      },
+      {
+        'id': 'mo-008',
+        'mo_number': 'MO-2026-0886',
+        'sales_order_id': 'so-11',
+        'product_id': 'prod-003',
+        'bom_id': 'bom-003',
+        'quantity': 1,
+        'status': 'completed',
+        'start_date': '2026-09-22T08:00:00',
+        'target_date': '2026-10-28T18:00:00',
+        'actual_completion_date': '2026-10-27T16:00:00',
+        'estimated_cost': 31900.0,
+        'actual_cost': 31500.0,
+      },
+      {
+        'id': 'mo-009',
+        'mo_number': 'MO-2026-0887',
+        'sales_order_id': 'so-12',
+        'product_id': 'prod-002',
+        'bom_id': 'bom-002',
+        'quantity': 2,
+        'status': 'completed',
+        'start_date': '2026-09-24T08:00:00',
+        'target_date': '2026-10-30T18:00:00',
+        'actual_completion_date': '2026-10-29T15:00:00',
+        'estimated_cost': 79200.0,
+        'actual_cost': 78400.0,
+      },
+      {
+        'id': 'mo-010',
+        'mo_number': 'MO-2026-0888',
+        'sales_order_id': 'so-13',
+        'product_id': 'prod-005',
+        'bom_id': 'bom-005',
+        'quantity': 1,
+        'status': 'completed',
+        'start_date': '2026-09-26T08:00:00',
+        'target_date': '2026-10-31T18:00:00',
+        'actual_completion_date': '2026-10-30T14:00:00',
+        'estimated_cost': 35750.0,
+        'actual_cost': 35200.0,
+      },
+      // 4 Delivered MOs (Completed)
+      {
+        'id': 'mo-011',
+        'mo_number': 'MO-2026-0870',
+        'sales_order_id': 'so-14',
+        'product_id': 'prod-003',
+        'bom_id': 'bom-003',
+        'quantity': 4,
+        'status': 'completed',
+        'start_date': '2026-08-12T08:00:00',
+        'target_date': '2026-09-10T18:00:00',
+        'actual_completion_date': '2026-09-08T16:00:00',
+        'estimated_cost': 127600.0,
+        'actual_cost': 125800.0,
+      },
+      {
+        'id': 'mo-012',
+        'mo_number': 'MO-2026-0871',
+        'sales_order_id': 'so-15',
+        'product_id': 'prod-001',
+        'bom_id': 'bom-001',
+        'quantity': 2,
+        'status': 'completed',
+        'start_date': '2026-08-16T08:00:00',
+        'target_date': '2026-09-18T18:00:00',
+        'actual_completion_date': '2026-09-17T17:00:00',
+        'estimated_cost': 93600.0,
+        'actual_cost': 94100.0,
+      },
+      {
+        'id': 'mo-013',
+        'mo_number': 'MO-2026-0872',
+        'sales_order_id': 'so-16',
+        'product_id': 'prod-002',
+        'bom_id': 'bom-002',
+        'quantity': 1,
+        'status': 'completed',
+        'start_date': '2026-08-22T08:00:00',
+        'target_date': '2026-09-22T18:00:00',
+        'actual_completion_date': '2026-09-21T15:00:00',
+        'estimated_cost': 39600.0,
+        'actual_cost': 39100.0,
+      },
+      {
+        'id': 'mo-014',
+        'mo_number': 'MO-2026-0873',
+        'sales_order_id': 'so-17',
+        'product_id': 'prod-004',
+        'bom_id': 'bom-004',
+        'quantity': 2,
+        'status': 'completed',
+        'start_date': '2026-08-26T08:00:00',
+        'target_date': '2026-09-28T18:00:00',
+        'actual_completion_date': '2026-09-27T14:00:00',
+        'estimated_cost': 46200.0,
+        'actual_cost': 45800.0,
       },
     ];
 
-    for (final wo in workOrders) {
-      await db.insert(DatabaseTables.tableWorkOrders, wo);
+    for (final mo in manufacturingOrders) {
+      await db.insert(DatabaseTables.tableManufacturingOrders, mo);
     }
 
-    // 7. Seed Quality Checks
-    await db.insert(DatabaseTables.tableQualityChecks, {
-      'id': 'qc-001',
-      'mo_id': 'mo-001',
-      'work_order_id': 'wo-003',
-      'inspector_name': 'م. طارق العشري (مهندس الجودة)',
-      'result': 'passed',
-      'defect_code': 'NONE',
-      'notes':
-          'مستوى استواء القشرة واللحامات مطابق تماماً لرسومات المكتب الفني.',
-      'timestamp': '2026-10-06T14:30:00',
-    });
+    // 7. Work Orders (6 Routing steps per MO)
+    // Progress reflects the MO status:
+    // mo-001: Painting is inProgress (1 active)
+    // mo-002: CNC is inProgress (1 active)
+    // mo-003: Carpentry is inProgress (1 active)
+    // mo-004: Upholstery is inProgress (1 active)
+    // mo-005: CNC is inProgress (1 active)
+    // mo-006: Prep/Sanding is reworkRequired
+    // mo-007 to mo-014: All 6 steps are completed
+    final workCentersList = [
+      {'step': 1, 'center': 'carpentry', 'hours': 32.0, 'artisan': 'الأسطى حسني الدسوقي'},
+      {'step': 2, 'center': 'cncMachining', 'hours': 12.0, 'artisan': 'م. أحمد شلبي'},
+      {'step': 3, 'center': 'prepSanding', 'hours': 22.0, 'artisan': 'الأسطى فريد البنا'},
+      {'step': 4, 'center': 'paintingFinishing', 'hours': 36.0, 'artisan': 'المعلم شعبان رضوان'},
+      {'step': 5, 'center': 'upholstery', 'hours': 16.0, 'artisan': 'الأسطى رامي السعيد'},
+      {'step': 6, 'center': 'assembly', 'hours': 14.0, 'artisan': 'فريق التركيبات 1'},
+    ];
 
-    // 8. Seed Cost Ledgers
+    int woSeq = 1;
+    for (final mo in manufacturingOrders) {
+      final moId = mo['id'] as String;
+      final moStatus = mo['status'] as String;
+
+      for (final wc in workCentersList) {
+        final step = wc['step'] as int;
+        String status;
+        double actualHours = 0.0;
+        final plannedHours = wc['hours'] as double;
+
+        if (moStatus == 'completed') {
+          status = 'completed';
+          actualHours = plannedHours;
+        } else if (moId == 'mo-001') {
+          if (step < 4) {
+            status = 'completed';
+            actualHours = plannedHours;
+          } else if (step == 4) {
+            status = 'inProgress';
+            actualHours = 24.0;
+          } else {
+            status = 'pending';
+          }
+        } else if (moId == 'mo-002') {
+          if (step < 2) {
+            status = 'completed';
+            actualHours = plannedHours;
+          } else if (step == 2) {
+            status = 'inProgress';
+            actualHours = 8.0;
+          } else {
+            status = 'pending';
+          }
+        } else if (moId == 'mo-003') {
+          if (step == 1) {
+            status = 'inProgress';
+            actualHours = 14.0;
+          } else {
+            status = 'pending';
+          }
+        } else if (moId == 'mo-004') {
+          if (step < 5) {
+            status = 'completed';
+            actualHours = plannedHours;
+          } else if (step == 5) {
+            status = 'inProgress';
+            actualHours = 10.0;
+          } else {
+            status = 'pending';
+          }
+        } else if (moId == 'mo-005') {
+          if (step < 2) {
+            status = 'completed';
+            actualHours = plannedHours;
+          } else if (step == 2) {
+            status = 'inProgress';
+            actualHours = 6.0;
+          } else {
+            status = 'pending';
+          }
+        } else if (moId == 'mo-006') {
+          if (step < 3) {
+            status = 'completed';
+            actualHours = plannedHours;
+          } else if (step == 3) {
+            status = 'reworkRequired';
+            actualHours = 18.0;
+          } else {
+            status = 'pending';
+          }
+        } else {
+          status = 'pending';
+        }
+
+        final woId = 'wo-${woSeq.toString().padLeft(3, '0')}';
+        woSeq++;
+
+        await db.insert(DatabaseTables.tableWorkOrders, {
+          'id': woId,
+          'mo_id': moId,
+          'step_number': step,
+          'work_center': wc['center'],
+          'assigned_artisan': wc['artisan'],
+          'status': status,
+          'planned_hours': plannedHours,
+          'actual_hours': actualHours,
+          'notes': 'مرحلة ${wc['center']} لأمر التشغيل ${mo['mo_number']}',
+        });
+      }
+    }
+
+    // 8. Stock Moves (Mathematically balanced with raw_materials current_stock)
+    final stockMoves = [
+      // Beechwood mat-001 (In: 32, Out: 1.7+2.85+1.3+1.7+0.15 = 7.7, Net: 24.3)
+      {'id': 'sm-01', 'material_id': 'mat-001', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 32.0, 'cost_per_unit': 28500.0, 'timestamp': '2026-09-01T08:00:00', 'recorded_by': 'أمين مخزن الأخشاب - دمياط'},
+      {'id': 'sm-02', 'material_id': 'mat-001', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 1.7, 'cost_per_unit': 28500.0, 'timestamp': '2026-10-03T09:00:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+      {'id': 'sm-03', 'material_id': 'mat-001', 'mo_id': 'mo-002', 'move_type': 'issueToProduction', 'quantity': 2.85, 'cost_per_unit': 28500.0, 'timestamp': '2026-10-06T09:30:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+      {'id': 'sm-04', 'material_id': 'mat-001', 'mo_id': 'mo-003', 'move_type': 'issueToProduction', 'quantity': 1.3, 'cost_per_unit': 28500.0, 'timestamp': '2026-10-09T09:00:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+      {'id': 'sm-05', 'material_id': 'mat-001', 'mo_id': 'mo-006', 'move_type': 'issueToProduction', 'quantity': 1.7, 'cost_per_unit': 28500.0, 'timestamp': '2026-09-26T09:00:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+      {'id': 'sm-06', 'material_id': 'mat-001', 'mo_id': 'mo-001', 'move_type': 'scrapLoss', 'quantity': 0.15, 'cost_per_unit': 28500.0, 'timestamp': '2026-10-04T16:00:00', 'recorded_by': 'أسطى منشار التلسين'},
+
+      // Oak Timber mat-002 (In: 16, Out: 4, Net: 12.0)
+      {'id': 'sm-07', 'material_id': 'mat-002', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 16.0, 'cost_per_unit': 48000.0, 'timestamp': '2026-09-02T09:00:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+      {'id': 'sm-08', 'material_id': 'mat-002', 'mo_id': 'mo-007', 'move_type': 'issueToProduction', 'quantity': 4.0, 'cost_per_unit': 48000.0, 'timestamp': '2026-09-20T10:00:00', 'recorded_by': 'أمين مخزن الأخشاب'},
+
+      // MDF 18mm mat-003 (In: 250, Out: 12+5+14+28+2 = 61, Net: 189.0)
+      {'id': 'sm-09', 'material_id': 'mat-003', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 250.0, 'cost_per_unit': 920.0, 'timestamp': '2026-09-03T10:00:00', 'recorded_by': 'أمين مخزن الألواح'},
+      {'id': 'sm-10', 'material_id': 'mat-003', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 12.0, 'cost_per_unit': 920.0, 'timestamp': '2026-10-03T11:00:00', 'recorded_by': 'أمين مخزن الألواح'},
+      {'id': 'sm-11', 'material_id': 'mat-003', 'mo_id': 'mo-004', 'move_type': 'issueToProduction', 'quantity': 5.0, 'cost_per_unit': 920.0, 'timestamp': '2026-10-13T11:00:00', 'recorded_by': 'أمين مخزن الألواح'},
+      {'id': 'sm-12', 'material_id': 'mat-003', 'mo_id': 'mo-005', 'move_type': 'issueToProduction', 'quantity': 14.0, 'cost_per_unit': 920.0, 'timestamp': '2026-10-16T11:00:00', 'recorded_by': 'أمين مخزن الألواح'},
+      {'id': 'sm-13', 'material_id': 'mat-003', 'mo_id': 'mo-008', 'move_type': 'issueToProduction', 'quantity': 28.0, 'cost_per_unit': 920.0, 'timestamp': '2026-09-22T11:00:00', 'recorded_by': 'أمين مخزن الألواح'},
+      {'id': 'sm-14', 'material_id': 'mat-003', 'mo_id': 'mo-001', 'move_type': 'scrapLoss', 'quantity': 2.0, 'cost_per_unit': 920.0, 'timestamp': '2026-10-04T15:00:00', 'recorded_by': 'مشغل ماكينة CNC'},
+
+      // Oak Veneer mat-004 (In: 800, Out: 64+54+64 = 182, Net: 618.0)
+      {'id': 'sm-15', 'material_id': 'mat-004', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 800.0, 'cost_per_unit': 140.0, 'timestamp': '2026-09-04T11:00:00', 'recorded_by': 'أمين مخزن القشرة'},
+      {'id': 'sm-16', 'material_id': 'mat-004', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 64.0, 'cost_per_unit': 140.0, 'timestamp': '2026-10-04T10:00:00', 'recorded_by': 'أمين مخزن القشرة'},
+      {'id': 'sm-17', 'material_id': 'mat-004', 'mo_id': 'mo-002', 'move_type': 'issueToProduction', 'quantity': 54.0, 'cost_per_unit': 140.0, 'timestamp': '2026-10-07T10:00:00', 'recorded_by': 'أمين مخزن القشرة'},
+      {'id': 'sm-18', 'material_id': 'mat-004', 'mo_id': 'mo-006', 'move_type': 'issueToProduction', 'quantity': 64.0, 'cost_per_unit': 140.0, 'timestamp': '2026-09-27T10:00:00', 'recorded_by': 'أمين مخزن القشرة'},
+
+      // Foam D33 mat-005 (In: 18, Out: 2+3.6+1.5+2+3.6 = 12.7, Net: 5.3 -> Low Stock)
+      {'id': 'sm-19', 'material_id': 'mat-005', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 18.0, 'cost_per_unit': 5800.0, 'timestamp': '2026-09-05T12:00:00', 'recorded_by': 'أمين مخزن التنجيد - المنصورة'},
+      {'id': 'sm-20', 'material_id': 'mat-005', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 2.0, 'cost_per_unit': 5800.0, 'timestamp': '2026-10-05T11:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-21', 'material_id': 'mat-005', 'mo_id': 'mo-003', 'move_type': 'issueToProduction', 'quantity': 3.6, 'cost_per_unit': 5800.0, 'timestamp': '2026-10-10T11:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-22', 'material_id': 'mat-005', 'mo_id': 'mo-004', 'move_type': 'issueToProduction', 'quantity': 1.5, 'cost_per_unit': 5800.0, 'timestamp': '2026-10-14T11:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-23', 'material_id': 'mat-005', 'mo_id': 'mo-006', 'move_type': 'issueToProduction', 'quantity': 2.0, 'cost_per_unit': 5800.0, 'timestamp': '2026-09-28T11:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-24', 'material_id': 'mat-005', 'mo_id': 'mo-007', 'move_type': 'issueToProduction', 'quantity': 3.6, 'cost_per_unit': 5800.0, 'timestamp': '2026-09-22T11:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+
+      // Velvet Fabric mat-006 (In: 450, Out: 56+22+56 = 134, Net: 316.0)
+      {'id': 'sm-25', 'material_id': 'mat-006', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 450.0, 'cost_per_unit': 260.0, 'timestamp': '2026-09-06T13:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-26', 'material_id': 'mat-006', 'mo_id': 'mo-003', 'move_type': 'issueToProduction', 'quantity': 56.0, 'cost_per_unit': 260.0, 'timestamp': '2026-10-10T14:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-27', 'material_id': 'mat-006', 'mo_id': 'mo-004', 'move_type': 'issueToProduction', 'quantity': 22.0, 'cost_per_unit': 260.0, 'timestamp': '2026-10-14T14:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+      {'id': 'sm-28', 'material_id': 'mat-006', 'mo_id': 'mo-007', 'move_type': 'issueToProduction', 'quantity': 56.0, 'cost_per_unit': 260.0, 'timestamp': '2026-09-23T14:00:00', 'recorded_by': 'أمين مخزن التنجيد'},
+
+      // Polyurethane Lacquer mat-007 (In: 180, Out: 36+42+16+12+36 = 142, Net: 38.0)
+      {'id': 'sm-29', 'material_id': 'mat-007', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 180.0, 'cost_per_unit': 380.0, 'timestamp': '2026-09-07T14:00:00', 'recorded_by': 'أمين مخزن الكيماويات والدهانات'},
+      {'id': 'sm-30', 'material_id': 'mat-007', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 36.0, 'cost_per_unit': 380.0, 'timestamp': '2026-10-06T10:00:00', 'recorded_by': 'أمين مخزن الكيماويات'},
+      {'id': 'sm-31', 'material_id': 'mat-007', 'mo_id': 'mo-002', 'move_type': 'issueToProduction', 'quantity': 42.0, 'cost_per_unit': 380.0, 'timestamp': '2026-10-08T10:00:00', 'recorded_by': 'أمين مخزن الكيماويات'},
+      {'id': 'sm-32', 'material_id': 'mat-007', 'mo_id': 'mo-003', 'move_type': 'issueToProduction', 'quantity': 16.0, 'cost_per_unit': 380.0, 'timestamp': '2026-10-11T10:00:00', 'recorded_by': 'أمين مخزن الكيماويات'},
+      {'id': 'sm-33', 'material_id': 'mat-007', 'mo_id': 'mo-005', 'move_type': 'issueToProduction', 'quantity': 12.0, 'cost_per_unit': 380.0, 'timestamp': '2026-10-17T10:00:00', 'recorded_by': 'أمين مخزن الكيماويات'},
+      {'id': 'sm-34', 'material_id': 'mat-007', 'mo_id': 'mo-006', 'move_type': 'issueToProduction', 'quantity': 36.0, 'cost_per_unit': 380.0, 'timestamp': '2026-09-29T10:00:00', 'recorded_by': 'أمين مخزن الكيماويات'},
+
+      // Blum Hardware mat-008 (In: 100, Out: 2+4+2+40 = 48, Net: 52.0 -> Low Stock)
+      {'id': 'sm-35', 'material_id': 'mat-008', 'mo_id': null, 'move_type': 'inboundReceipt', 'quantity': 100.0, 'cost_per_unit': 350.0, 'timestamp': '2026-09-08T15:00:00', 'recorded_by': 'أمين مخزن الإكسسوارات'},
+      {'id': 'sm-36', 'material_id': 'mat-008', 'mo_id': 'mo-001', 'move_type': 'issueToProduction', 'quantity': 2.0, 'cost_per_unit': 350.0, 'timestamp': '2026-10-06T15:00:00', 'recorded_by': 'أمين مخزن الإكسسوارات'},
+      {'id': 'sm-37', 'material_id': 'mat-008', 'mo_id': 'mo-005', 'move_type': 'issueToProduction', 'quantity': 4.0, 'cost_per_unit': 350.0, 'timestamp': '2026-10-17T15:00:00', 'recorded_by': 'أمين مخزن الإكسسوارات'},
+      {'id': 'sm-38', 'material_id': 'mat-008', 'mo_id': 'mo-006', 'move_type': 'issueToProduction', 'quantity': 2.0, 'cost_per_unit': 350.0, 'timestamp': '2026-09-29T15:00:00', 'recorded_by': 'أمين مخزن الإكسسوارات'},
+      {'id': 'sm-39', 'material_id': 'mat-008', 'mo_id': 'mo-008', 'move_type': 'issueToProduction', 'quantity': 40.0, 'cost_per_unit': 350.0, 'timestamp': '2026-09-24T15:00:00', 'recorded_by': 'أمين مخزن الإكسسوارات'},
+    ];
+
+    for (final sm in stockMoves) {
+      await db.insert(DatabaseTables.tableStockMoves, sm);
+    }
+
+    // 9. Quality Checks
+    final qualityChecks = [
+      {
+        'id': 'qc-001',
+        'mo_id': 'mo-001',
+        'work_order_id': 'wo-003',
+        'inspector_name': 'م. طارق العشري (مهندس الجودة)',
+        'result': 'passed',
+        'defect_code': 'NONE',
+        'notes': 'مستوى استواء القشرة واللحامات مطابق تماماً لرسومات المكتب الفني.',
+        'timestamp': '2026-10-05T14:30:00',
+      },
+      {
+        'id': 'qc-002',
+        'mo_id': 'mo-006',
+        'work_order_id': 'wo-033',
+        'inspector_name': 'م. طارق العشري (مهندس الجودة)',
+        'result': 'rework',
+        'defect_code': 'DEF-VNR-02',
+        'notes': 'تموج في كبس قشرة الأرو على ضلفة الدولاب الشمال، يلزم إزالة الكبس والصنفرة مجدداً.',
+        'timestamp': '2026-10-02T11:00:00',
+      },
+      {
+        'id': 'qc-003',
+        'mo_id': 'mo-004',
+        'work_order_id': 'wo-022',
+        'inspector_name': 'م. طارق العشري (مهندس الجودة)',
+        'result': 'passed',
+        'defect_code': 'NONE',
+        'notes': 'طبقة طلاء الورنيش ناعمة ومطابقة لكود اللون المطلوب.',
+        'timestamp': '2026-10-18T16:00:00',
+      },
+      {
+        'id': 'qc-004',
+        'mo_id': 'mo-007',
+        'work_order_id': 'wo-042',
+        'inspector_name': 'م. طارق العشري (مهندس الجودة)',
+        'result': 'passed',
+        'defect_code': 'NONE',
+        'notes': 'فحص نهائي شامل قبل التغليف: المفصلات والمقابض وسكك الإدراج سليمة 100%.',
+        'timestamp': '2026-10-24T16:30:00',
+      },
+      {
+        'id': 'qc-005',
+        'mo_id': 'mo-008',
+        'work_order_id': 'wo-048',
+        'inspector_name': 'م. طارق العشري (مهندس الجودة)',
+        'result': 'passed',
+        'defect_code': 'NONE',
+        'notes': 'تنجيد الكابوتينيه مشدود بدون أي تجاعيد، تم وضع ملصق اجتياز الجودة.',
+        'timestamp': '2026-10-27T15:00:00',
+      },
+    ];
+
+    for (final qc in qualityChecks) {
+      await db.insert(DatabaseTables.tableQualityChecks, qc);
+    }
+
+    // 10. Cost Ledgers
     final costEntries = [
       {
         'id': 'cost-001',
         'mo_id': 'mo-001',
         'cost_category': 'rawMaterial',
         'amount': 54200.0,
-        'description':
-            'صرف أخشاب زان وألواح MDF وقشرة أرو حسب أمر الصرف رقم MO-889',
-        'timestamp': '2026-10-02T12:00:00',
+        'description': 'صرف أخشاب زان وألواح MDF وقشرة أرو لأمر التشغيل MO-889',
+        'timestamp': '2026-10-03T12:00:00',
       },
       {
         'id': 'cost-002',
         'mo_id': 'mo-001',
         'cost_category': 'directLabor',
         'amount': 22500.0,
-        'description': 'أجور مراحل النجارة والتفريغ والصنفرة',
+        'description': 'أجور مراحل النجارة والتفريغ والصنفرة والدهان',
         'timestamp': '2026-10-06T18:00:00',
       },
       {
@@ -661,6 +1181,54 @@ class AppDatabase {
         'amount': 8000.0,
         'description': 'طاقة كهربائية ومرافق المصنع موزعة على أمر التشغيل',
         'timestamp': '2026-10-06T19:00:00',
+      },
+      {
+        'id': 'cost-005',
+        'mo_id': 'mo-002',
+        'cost_category': 'rawMaterial',
+        'amount': 68000.0,
+        'description': 'صرف خشب زان وقشرة ورخام كرارا لغرف سفرة فندق الجزيرة',
+        'timestamp': '2026-10-07T11:00:00',
+      },
+      {
+        'id': 'cost-006',
+        'mo_id': 'mo-002',
+        'cost_category': 'directLabor',
+        'amount': 18000.0,
+        'description': 'أجور نجارة وهياكل كراسي السفرة',
+        'timestamp': '2026-10-09T18:00:00',
+      },
+      {
+        'id': 'cost-007',
+        'mo_id': 'mo-007',
+        'cost_category': 'rawMaterial',
+        'amount': 46800.0,
+        'description': 'خامات غرفة نوم فيلا التجمع (زان وقشرة ودهانات ومفصلات)',
+        'timestamp': '2026-09-20T12:00:00',
+      },
+      {
+        'id': 'cost-008',
+        'mo_id': 'mo-007',
+        'cost_category': 'directLabor',
+        'amount': 21000.0,
+        'description': 'أجور ورش النجارة والتشطيب والتجميع النهائي',
+        'timestamp': '2026-10-23T18:00:00',
+      },
+      {
+        'id': 'cost-009',
+        'mo_id': 'mo-007',
+        'cost_category': 'machineTime',
+        'amount': 9500.0,
+        'description': 'تشغيل ماكينات CNC ومكبس القشرة',
+        'timestamp': '2026-09-24T17:00:00',
+      },
+      {
+        'id': 'cost-010',
+        'mo_id': 'mo-007',
+        'cost_category': 'indirectOverhead',
+        'amount': 7200.0,
+        'description': 'حصة أمر التشغيل من تكاليف الهنجر والكهرباء',
+        'timestamp': '2026-10-24T18:00:00',
       },
     ];
 

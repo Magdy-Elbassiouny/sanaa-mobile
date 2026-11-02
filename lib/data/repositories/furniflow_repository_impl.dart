@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_tables.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/utils/id_generator.dart';
 import '../../domain/entities/customer.dart';
 import '../../domain/entities/product.dart';
@@ -274,21 +275,37 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   }) async {
     final db = await _db;
 
-    // Check / Save Customer
-    await saveCustomer(customer);
-
     // Generate Order Number
     final countResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}',
     );
-    final totalCount = (countResult.first['count'] as int? ?? 128) + 1;
+    final totalCount = (countResult.first['count'] as int? ?? 0) + 1;
     final orderId = IdGenerator.nextUuid();
     final orderNumber = IdGenerator.nextOrderNumber(totalCount);
     final totalPrice = product.basePrice * quantity;
     final remaining = (totalPrice - advancePayment).clamp(0.0, double.infinity);
     final nowIso = DateTime.now().toIso8601String();
 
+    final bom = await getBomForProduct(product.id);
+    final bomId = bom?.id ?? 'bom-001';
+    final estimatedUnitCost =
+        (bom != null && bom.totalEstimatedCost > 0)
+            ? bom.totalEstimatedCost
+            : (product.basePrice * 0.55);
+    final estimatedCost = estimatedUnitCost * quantity;
+
     await db.transaction((txn) async {
+      // 0. Save Customer inside transaction
+      await txn.insert(DatabaseTables.tableCustomers, {
+        'id': customer.id,
+        'name': customer.name,
+        'phone': customer.phone,
+        'city': customer.city,
+        'address': customer.address,
+        'customer_type': customer.customerType,
+        'created_at': customer.createdAt.toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
       // 1. Insert Sales Order
       await txn.insert(DatabaseTables.tableSalesOrders, {
         'id': orderId,
@@ -317,14 +334,13 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       // 3. Automatically generate Manufacturing Order (MO) with 6 Shop Floor Work Orders
       final moId = IdGenerator.nextUuid();
       final moNumber = IdGenerator.nextMoNumber(totalCount);
-      final estimatedCost = (product.basePrice * 0.55) * quantity;
 
       await txn.insert(DatabaseTables.tableManufacturingOrders, {
         'id': moId,
         'mo_number': moNumber,
         'sales_order_id': orderId,
         'product_id': product.id,
-        'bom_id': 'bom-001',
+        'bom_id': bomId,
         'quantity': quantity,
         'status': 'inProgress',
         'start_date': nowIso,
@@ -694,8 +710,8 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
       "SELECT COUNT(*) as active_wo FROM ${DatabaseTables.tableWorkOrders} WHERE status = 'inProgress'",
     );
 
-    final totalOrders = (totalOrdersResult.first['total'] as int?) ?? 128;
-    final inProduction = (inProdResult.first['in_prod'] as int?) ?? 34;
+    final totalOrders = (totalOrdersResult.first['total'] as int?) ?? 0;
+    final inProduction = (inProdResult.first['in_prod'] as int?) ?? 0;
     final readyOrders = (readyResult.first['ready'] as int?) ?? 0;
     final deliveredOrders = (deliveredResult.first['delivered'] as int?) ?? 0;
     final activeWorkOrders = (activeWoResult.first['active_wo'] as int?) ?? 0;
@@ -710,60 +726,104 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // AI Industrial Insights
+  // AI Industrial Insights (Computed dynamically from real database state)
   // ---------------------------------------------------------------------------
   @override
   Future<List<AiInsight>> getAiInsights() async {
-    return [
-      AiInsight(
-        id: 'ai-ins-01',
-        type: AiInsightType.timberNestingWaste,
-        titleAr: 'خوارزمية تقطيع الأخشاب (Wood Cut Nesting Optimizer)',
-        titleEn: 'Wood Cut Nesting Optimizer',
-        descriptionAr:
-            'تم رصد إمكانية دمج أوامر تقطيع الشاسيهات لغرف النوم الكلاسيكية لتقليص هدر خشب الزان من 7.2% إلى 4.1%.',
-        descriptionEn:
-            'Analyzed Beechwood cut pattern across active bedroom batch. Re-nesting reduces wood waste from 7.2% to 4.1%.',
-        recommendationAr:
-            'تطبيق مخطط القص المقترح على منشار التلسين لدفعة MO-2026-0889 يوفر 0.12 م3 زان روماني.',
-        recommendationEn:
-            'Apply optimized chop-saw sequence for MO-2026-0889 to save 0.12 m3 Romanian Beechwood.',
-        estimatedSavingsEgp: 3420.0,
-        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      AiInsight(
-        id: 'ai-ins-02',
-        type: AiInsightType.shopFloorBottleneck,
-        titleAr: 'تنبيه عنق زجاجة: كبائن الدهان والتشطيب (Paint Bottleneck)',
-        titleEn: 'Finishing & Lacquer Booth Bottleneck',
-        descriptionAr:
-            'تكدس 8 كروت تشغيل في مرحلة دهان الأستر والدوكو بسبب زمن جفاف الرطوبة بالورش.',
-        descriptionEn:
-            '8 work orders queued at spray booth due to ambient humidity drying times.',
-        recommendationAr:
-            'تشغيل مجفف الهواء الحراري الإضافي في هنجر دمياط لتسريع دورة الدهان بمقدار 18 ساعة.',
-        recommendationEn:
-            'Activate secondary forced-air drying chamber in Damietta shop to expedite cure cycle by 18h.',
-        estimatedSavingsEgp: 5800.0,
-        createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-      ),
-      AiInsight(
-        id: 'ai-ins-03',
-        type: AiInsightType.costVarianceWarning,
-        titleAr: 'مراقبة تكلفة الإسفنج والأقمشة (Upholstery Cost Variance)',
-        titleEn: 'Foam & Fabric Variance Watch',
-        descriptionAr:
-            'استهلاك الإسفنج كثافة 33 تجاوز مقايسة BOM بنسبة 4.8% في صالونات التصدير.',
-        descriptionEn:
-            'D33 foam consumption exceeded standard BOM by 4.8% on salon production lines.',
-        recommendationAr:
-            'مراجعة قوالب تقطيع الإسفنج مع أسطى التنجيد لتفادي التجاوز قبل مرحلة الكابوتينيه.',
-        recommendationEn:
-            'Calibrate foam template dies with head upholsterer before tufting step.',
-        estimatedSavingsEgp: 2150.0,
-        createdAt: DateTime.now().subtract(const Duration(hours: 12)),
-      ),
-    ];
+    final db = await _db;
+    final List<AiInsight> insights = [];
+
+    // 1. Low stock materials alert
+    final lowStockRows = await db.rawQuery(
+      'SELECT * FROM ${DatabaseTables.tableRawMaterials} WHERE current_stock <= min_threshold',
+    );
+    for (final row in lowStockRows) {
+      final nameAr = row['name_ar'] as String;
+      final nameEn = row['name_en'] as String;
+      final current = (row['current_stock'] as num).toDouble();
+      final min = (row['min_threshold'] as num).toDouble();
+      final unit = row['unit'] as String;
+      final shortfall = (min - current).clamp(0.0, double.infinity);
+      final avgCost = (row['average_cost'] as num).toDouble();
+      final estCost = shortfall > 0 ? shortfall * avgCost : 0.0;
+
+      insights.add(
+        AiInsight(
+          id: 'ins-stock-${row['id']}',
+          type: AiInsightType.costVarianceWarning,
+          titleAr: 'تنبيه انخفاض رصيد: $nameAr',
+          titleEn: 'Low Stock Alert: $nameEn',
+          descriptionAr:
+              'الرصيد الحالي ($current $unit) أقل من أو يساوي حد الأمان ($min $unit). العجز المقدر: ${shortfall.toStringAsFixed(1)} $unit.',
+          descriptionEn:
+              'Current stock ($current $unit) is at or below minimum threshold ($min $unit). Estimated shortage: ${shortfall.toStringAsFixed(1)} $unit.',
+          recommendationAr:
+              'إصدار طلب شراء لتوريد كمية إضافية وتفادي تعطل خطوط التجميع.',
+          recommendationEn:
+              'Issue procurement requisition to replenish stock and prevent assembly delays.',
+          estimatedSavingsEgp: estCost,
+          createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+        ),
+      );
+    }
+
+    // 2. Delayed orders alert
+    final delayedRows = await db.rawQuery(
+      "SELECT * FROM ${DatabaseTables.tableSalesOrders} WHERE status NOT IN ('delivered', 'cancelled') AND promised_delivery_date < date('now')",
+    );
+    for (final row in delayedRows) {
+      final orderNum = row['order_number'] as String;
+      final total = (row['total_amount'] as num).toDouble();
+
+      insights.add(
+        AiInsight(
+          id: 'ins-delayed-${row['id']}',
+          type: AiInsightType.deliveryDelayRisk,
+          titleAr: 'خطر تأخير تسليم: $orderNum',
+          titleEn: 'Delivery Delay Risk: $orderNum',
+          descriptionAr:
+              'تجاوز موعد التسليم المتفق عليه للطلب $orderNum بقيمة إجمالية ${Formatters.currency(total, isArabic: true)}.',
+          descriptionEn:
+              'Delivery date elapsed for order $orderNum (total: ${Formatters.currency(total, isArabic: false)}).',
+          recommendationAr:
+              'إعطاء أولوية قصوى لمراحل تشغيل هذا الطلب والتنسيق مع مسؤول التسليم.',
+          recommendationEn:
+              'Prioritize floor routing for this order and coordinate with dispatch logistics.',
+          estimatedSavingsEgp: 0.0,
+          createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      );
+    }
+
+    // 3. Work order rework alert
+    final reworkRows = await db.rawQuery(
+      "SELECT wo.*, mo.mo_number FROM ${DatabaseTables.tableWorkOrders} wo JOIN ${DatabaseTables.tableManufacturingOrders} mo ON wo.mo_id = mo.id WHERE wo.status = 'reworkRequired'",
+    );
+    for (final row in reworkRows) {
+      final moNumber = row['mo_number'] as String;
+      final center = row['work_center'] as String;
+
+      insights.add(
+        AiInsight(
+          id: 'ins-rework-${row['id']}',
+          type: AiInsightType.shopFloorBottleneck,
+          titleAr: 'تنبيه إعادة تشغيل (Rework) في $center',
+          titleEn: 'Rework Alert in $center',
+          descriptionAr:
+              'تم تسجيل إعادة عمل في مرحلة $center لأمر التشغيل $moNumber بناءً على تقرير فحص الجودة.',
+          descriptionEn:
+              'Rework recorded at $center for MO $moNumber following QC inspection.',
+          recommendationAr:
+              'مراجعة العيب الفني مع أسطى الورشة واعتماد الإصلاح قبل الترحيل للمرحلة التالية.',
+          recommendationEn:
+              'Review defect with master artisan and approve correction before stage handover.',
+          estimatedSavingsEgp: 0.0,
+          createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+        ),
+      );
+    }
+
+    return insights;
   }
 
   // ---------------------------------------------------------------------------

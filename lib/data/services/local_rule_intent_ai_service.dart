@@ -407,8 +407,13 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
     final inProd = orders.where((o) => o.status == OrderStatus.inProduction);
 
     final totalSalesValue = inProd.fold(0.0, (sum, o) => sum + o.totalAmount);
-    // Standard furniture manufacturing margin estimate: ~40% gross margin on active sales
-    final estimatedCost = totalSalesValue * 0.58;
+    final mos = await repository.getManufacturingOrders();
+    final inProdOrderIds = inProd.map((o) => o.id).toSet();
+    final activeMos =
+        mos.where((m) => inProdOrderIds.contains(m.salesOrderId));
+    final estimatedCost = activeMos.isNotEmpty
+        ? activeMos.fold(0.0, (sum, m) => sum + m.estimatedCost)
+        : (totalSalesValue * 0.55);
     final estimatedGrossProfit = totalSalesValue - estimatedCost;
     final marginPercent = totalSalesValue > 0
         ? (estimatedGrossProfit / totalSalesValue) * 100
@@ -586,23 +591,18 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
   // ---------------------------------------------------------------------------
   ChatMessage _handleTimberOptimization(bool isArabic) {
     final text = isArabic
-        ? 'خوارزمية **Wood Cut Nesting Optimizer** تفيد بإمكانية تقليص فاقد خشب الزان الروماني من 7.2% إلى 4.1% عبر دمج أطوال الشاسيهات في أمر تشغيل MO-2026-0889، مما يوفر حوالي **3,420 ج.م** بالدفعة الحالية.'
-        : 'The **Wood Cut Nesting Optimizer** indicates timber waste can be reduced from 7.2% to 4.1% by sequencing frame lengths on MO-2026-0889, projecting **3,420 EGP** in raw material savings.';
+        ? 'خوارزمية **ترشيد تقطيع الأخشاب (Nesting Optimizer)**: تتيح دمج أطوال الشاسيهات عبر أوامر التشغيل الجارية لتقليص فاقد خشب الزان والأرو مقارنة بهدر الـ BOM المعياري (7%). يتم احتساب التوفير المالي الفعلي استناداً إلى حركات فاقد المخزون المسجلة.'
+        : 'The **Timber Nesting Optimizer** sequences frame cut lengths across active shop-floor runs to reduce timber scrap below standard BOM allowances (7%). Actual monetary savings are computed from recorded inventory moves.';
 
     return ChatMessage(
       id: IdGenerator.nextUuid(),
       text: text,
       isUser: false,
       timestamp: DateTime.now(),
-      metadata: ChatActionMetadata(
+      metadata: const ChatActionMetadata(
         actionType: ChatActionType.viewManufacturing,
-        actionLabelAr: 'تطبيق مخطط القص',
-        actionLabelEn: 'Apply Cut Plan',
-        statHighlights: {
-          isArabic ? 'التوفير المتوقع' : 'Estimated Savings': isArabic
-              ? '3,420 ج.م'
-              : '3,420 EGP',
-        },
+        actionLabelAr: 'عرض أوامر التشغيل',
+        actionLabelEn: 'View Manufacturing Runs',
       ),
     );
   }
@@ -617,10 +617,10 @@ class LocalRuleIntentAiService implements AiBusinessAssistantService {
   ) async {
     final metrics = await repository.getDashboardMetrics();
 
-    final total = metrics['totalOrders'] ?? 128;
-    final inProd = metrics['inProduction'] ?? 34;
-    final ready = metrics['readyOrders'] ?? 47;
-    final delivered = metrics['deliveredOrders'] ?? 46;
+    final total = metrics['totalOrders'] ?? 0;
+    final inProd = metrics['inProduction'] ?? 0;
+    final ready = metrics['readyOrders'] ?? 0;
+    final delivered = metrics['deliveredOrders'] ?? 0;
 
     final buffer = StringBuffer();
     if (isArabic) {

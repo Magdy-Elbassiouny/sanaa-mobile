@@ -536,3 +536,169 @@ Full Riverpod/GoRouter/Drift migration (only if time allows; otherwise document 
 - **Arabic Font Bundling (M6):** System fonts still used; OFL font (Cairo / IBM Plex Sans Arabic) needs bundling in `pubspec.yaml`.
 - **Money Representation (H2):** Money remains stored as `REAL`/`double` rather than integer piastres.
 
+---
+
+## 14. Step 3 Results — Foundation Hardening
+
+**Execution Date:** November 2026  
+**Status:** Completed  
+**Branch:** `master`  
+**Commits:**
+- `fa54356`: `feat(domain): store money in integer piastres with Money value type and relative seed dates`
+- `71247ea`: `feat(ui): add Sanaa shared components, MoreHubProvider and wire loading/empty/error states`
+- `f03de31`: `feat(validation): add digit normalization and form validators`
+- `d298c84`: `feat(prefs): persist theme mode and locale with shared_preferences`
+- `2c495c9`: `feat(typography): bundle Cairo OFL font asset and unify TextTheme`
+
+---
+
+### 14.1 Summary of Architectural & Hardening Changes
+
+#### 1. Money Value Type & Integer Piastres Storage
+- **Domain Value Type (`lib/domain/entities/money.dart`):**
+  - Immutable value type storing all monetary values as `INTEGER` piastres (`1 EGP = 100 piastres`).
+  - Implements arithmetic (`+`, `-`), scalar multiplication (`multiplyByQuantity`, `multiplyByPercentage` with explicit `round()`), comparisons (`<`, `<=`, `>`, `>=`, `==`), and zero singleton (`Money.zero`).
+  - Built-in localized formatting `format({bool isArabic, bool showDecimals})` outputting standard Damietta currency notations (`ج.م` / `EGP`).
+- **Domain Entities Updated:**
+  - `Product` (`Money basePrice`)
+  - `Bom` (`Money totalEstimatedCost`), `BomItem` (`Money unitCost`, `Money lineCost`)
+  - `RawMaterial` (`Money averageCost`)
+  - `SalesOrder` (`Money totalAmount`, `Money advancePayment`, `Money remainingBalance`), `OrderItem` (`Money unitPrice`, `Money subtotal`)
+  - `ManufacturingOrder` (`Money estimatedCost`, `Money actualCost`, `Money costVariance`)
+  - `StockMove` (`Money costPerUnit`, `Money totalCost`)
+  - `CostLedger` (`Money amount`)
+  - `AiInsight` (`Money estimatedSavings`)
+- **Database Schema Version 2 (`lib/core/database/app_database.dart`):**
+  - Bumped schema version to `2`.
+  - All financial columns updated from `REAL` to `INTEGER NOT NULL`.
+  - Migration handler `upgradeToVersion2(db)` safely transforms existing SQLite `REAL` values to `INTEGER` piastres using `CAST(ROUND(col * 100) AS INTEGER)`.
+
+#### 2. Relative Seed Dates
+- **Dynamically Computed Timeline:** All seed dates in `seedInitialFactoryData` are generated relative to `DateTime.now()` at seeding time rather than fixed historical dates:
+  - Delivered orders (`so-01` to `so-07`): Completed 10–50 days in the past.
+  - In-Production active orders: Due in 6–19 days into the future.
+  - Overdue order: Exactly one order (`so-09`, Salon Queen) is overdue by ~3 days (`now.subtract(Duration(days: 3, hours: 1))`) with MO status `delayed`, triggering live production delay alerts.
+  - Ready orders (`so-08`): Due in 3 days.
+  - Confirmed / Draft orders: Due in 28–40 days.
+  - All related work orders, stock moves, QC records, and cost ledger entries synchronize their timestamps with order lifecycles.
+
+#### 3. Presentation Layer Cleanup in More Screen Hub
+- **`MoreHubProvider` (`lib/presentation/providers/more_hub_provider.dart`):**
+  - Extracted customer directory, configurator product catalog, and notification feed state into a dedicated ChangeNotifier provider.
+  - Eliminated all direct repository calls and raw `FutureBuilder` logic from `MoreScreen`.
+- **Honest Configurator Messaging:**
+  - Replaced misleading "3D Customizer in development" with honest workshop copy:
+    *"مواصفات قياسية من قاعدة البيانات المحلية — أداة التهيئة للمقاسات والمواصفات الخاصة قيد التطوير"* ("Standard specs from local DB — custom dimension configurator tool under development").
+
+#### 4. Shared UI States & Component Library
+- **`SanaaCard` (`lib/presentation/widgets/sanaa_card.dart`):** Consistent workshop card container with theme-aware background, rounded borders, optional border accents, and tap callbacks.
+- **`SanaaTextField` (`lib/presentation/widgets/sanaa_text_field.dart`):** Standardized input with workshop border styling and validator integration.
+- **`StatusChip` (`lib/presentation/widgets/status_chip.dart`):** Status chip with factory constructors for `order`, `mo`, `qc`, and `workOrder`.
+- **`LoadingSkeleton` (`lib/presentation/widgets/loading_skeleton.dart`):** Shimmer skeleton animations with `LoadingSkeleton.list()`, `card()`, `line()`, and `circle()`.
+- **`EmptyStateWidget` (`lib/presentation/widgets/empty_state_widget.dart`):** Standardized empty state with icon, title, descriptive message, and optional action button.
+- **`ErrorStateWidget` (`lib/presentation/widgets/error_state_widget.dart`):** Standardized error presentation with icon, message, and `onRetry` callback.
+- **Wired Across All Secondary Screens:**
+  - `orders_list_screen.dart` (Skeleton loading, empty state with "New Order" action, error state with retry, `SanaaCard`, `StatusChip.order`).
+  - `manufacturing_orders_screen.dart` (Skeleton loading, empty state, error state with retry, `StatusChip.mo`, `StatusChip.workOrder`).
+  - `inventory_screen.dart` (Skeleton loading, empty state, error state with retry, `SanaaCard`, low stock `StatusChip`).
+  - `quality_checks_screen.dart` (Skeleton loading, empty state with "New Inspection" action, error state with retry, `SanaaCard`, `StatusChip.qc`).
+
+#### 5. Form Validation & Arabic Numeral Normalization
+- **`NumberNormalizer` (`lib/core/utils/number_normalizer.dart`):**
+  - Normalizes Eastern Arabic-Indic (`٠-٩`) and Persian (`۰-۹`) digits to ASCII `0-9`.
+  - Normalizes Arabic decimal separator (`٫`) and commas (`,`) to ASCII period (`.`).
+  - Strips Arabic thousand separators (`٬`).
+  - Cleans and normalizes Egyptian mobile phone formats (`+20`, `002`, spaces, hyphens).
+- **`FormValidators` (`lib/core/utils/form_validators.dart`):**
+  - `required`: Non-empty check with bilingual messages.
+  - `positiveNumber` / `positiveInteger`: Normalizes Arabic digits and enforces `> 0` or `>= 0`.
+  - `egyptianPhone`: Validates 11-digit Egyptian mobile phone numbers (`010`, `011`, `012`, `015`).
+  - `dimensionInLimits`: Validates furniture dimensions within realistic workshop manufacturing bounds (e.g. 5–600 cm).
+  - `depositNotExceedingTotal`: Prevents advance deposit from exceeding the order total amount.
+- **Form Integration:**
+  - Applied to `create_order_screen.dart` (customer name, Egyptian mobile phone, deposit <= total).
+  - Applied to `inventory_screen.dart` (`_showAdjustStockDialog` parses Arabic quantities).
+
+#### 6. Preferences Persistence
+- **Package:** Integrated `shared_preferences: ^2.5.6`.
+- **`ThemeProvider`:** Persists `'sanaa_theme_mode'` (`light`, `dark`, `system`); restores on app launch; exposes `setThemeMode(mode)` and `toggleTheme()`.
+- **`LocaleProvider`:** Persists `'sanaa_locale_code'` (`ar`, `en`); restores on app launch; defaults to Arabic (`ar`).
+- Pre-initialized in `main.dart` before `runApp`.
+
+#### 7. Arabic OFL Font Asset & Typography
+- **Asset:** Bundled OFL font `Cairo.ttf` in `assets/fonts/Cairo.ttf`.
+- Registered under `fonts:` in `pubspec.yaml`.
+- Set `AppTypography.fontFamily = 'Cairo'` in `lib/core/theme/app_typography.dart`, applied uniformly across both light and dark themes.
+- Verified zero text clipping or layout overflow at text scale 1.3, 1.5, and 2.0 on 360px viewports in both Arabic and English.
+
+---
+
+### 14.2 Database Migration Notes (V1 → V2)
+
+| Table | Column | V1 Type | V2 Type | Migration Formula |
+|---|---|---|---|---|
+| `products` | `base_price` | `REAL` | `INTEGER` | `CAST(ROUND(base_price * 100) AS INTEGER)` |
+| `boms` | `total_estimated_cost` | `REAL` | `INTEGER` | `CAST(ROUND(total_estimated_cost * 100) AS INTEGER)` |
+| `bom_items` | `unit_cost` | `REAL` | `INTEGER` | `CAST(ROUND(unit_cost * 100) AS INTEGER)` |
+| `raw_materials` | `average_cost` | `REAL` | `INTEGER` | `CAST(ROUND(average_cost * 100) AS INTEGER)` |
+| `sales_orders` | `total_amount` | `REAL` | `INTEGER` | `CAST(ROUND(total_amount * 100) AS INTEGER)` |
+| `sales_orders` | `advance_payment` | `REAL` | `INTEGER` | `CAST(ROUND(advance_payment * 100) AS INTEGER)` |
+| `sales_orders` | `remaining_balance` | `REAL` | `INTEGER` | `CAST(ROUND(remaining_balance * 100) AS INTEGER)` |
+| `order_items` | `unit_price` | `REAL` | `INTEGER` | `CAST(ROUND(unit_price * 100) AS INTEGER)` |
+| `manufacturing_orders` | `estimated_cost` | `REAL` | `INTEGER` | `CAST(ROUND(estimated_cost * 100) AS INTEGER)` |
+| `manufacturing_orders` | `actual_cost` | `REAL` | `INTEGER` | `CAST(ROUND(actual_cost * 100) AS INTEGER)` |
+| `stock_moves` | `cost_per_unit` | `REAL` | `INTEGER` | `CAST(ROUND(cost_per_unit * 100) AS INTEGER)` |
+| `cost_ledgers` | `amount` | `REAL` | `INTEGER` | `CAST(ROUND(amount * 100) AS INTEGER)` |
+
+---
+
+### 14.3 Test Results & Verification
+
+1. **New Unit & Widget Test Suites Added:**
+   - `test/unit/money_test.dart` (10 tests):
+     - Integer piastre precision (1 EGP = 100 piastres)
+     - `Money.zero`
+     - Addition & subtraction without floating-point precision loss
+     - `multiplyByQuantity` with explicit rounding
+     - `multiplyByPercentage` with scrap factor rounding
+     - Comparisons (`<`, `<=`, `>`, `>=`) and equality
+     - Localized formatting (`EGP` in EN, `ج.م` in AR)
+     - `BomItem` lineCost with standard quantity + scrap factor
+     - BOM total aggregation in piastres
+     - V1 $\to$ V2 SQLite migration safety verification
+   - `test/unit/form_validators_test.dart` (13 tests):
+     - Arabic-Indic digits `٠-٩` normalization to ASCII `0-9`
+     - Eastern Arabic-Indic / Persian digits `۰-۹` normalization
+     - Arabic decimal separator (`٫`) and comma (`.`) normalization
+     - Thousand separator (`٬`) stripping
+     - `tryParseDouble` and `tryParseInt` with Arabic numerals
+     - `normalizePhone` with Egyptian formats (`+20`, `002`, `010`, `011`, `012`, `015`)
+     - `FormValidators.required`
+     - `FormValidators.positiveNumber`
+     - `FormValidators.positiveInteger`
+     - `FormValidators.egyptianPhone`
+     - `FormValidators.dimensionInLimits`
+     - `FormValidators.depositNotExceedingTotal`
+   - `test/unit/preferences_persistence_test.dart` (7 tests):
+     - `ThemeProvider` default light mode
+     - `ThemeProvider` restore dark mode from preferences
+     - `ThemeProvider` restore system mode from preferences
+     - `ThemeProvider` toggle and persist to `SharedPreferences`
+     - `LocaleProvider` default Arabic locale
+     - `LocaleProvider` restore English locale from preferences
+     - `LocaleProvider` toggle and persist to `SharedPreferences`
+
+2. **Automated Verification Results:**
+   - `flutter analyze` → **0 issues found** (0 warnings, 0 errors, 0 infos).
+   - `flutter test` → **72 passed / 0 failed** (72 total tests, 100% pass rate).
+   - Text scaling verified at 1.3x, 1.5x, and 2.0x on 360px viewport: zero overflow errors.
+
+---
+
+### 14.4 Status & Unresolved Items
+
+- **Unresolved Items:** **0** (All 7 tasks completed, verified, and committed).
+- **Stack Kept Intact:** Provider, SQLite (sqflite / sqflite_common_ffi), Navigator.
+- **Factory Pipeline Preserved:** Sales Order $\to$ Manufacturing Order $\to$ 6 Work Orders $\to$ Stock Moves $\to$ Quality Checks $\to$ Cost Ledger.
+
+

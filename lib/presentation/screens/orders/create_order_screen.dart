@@ -6,10 +6,13 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/form_validators.dart';
+import '../../../core/utils/number_normalizer.dart';
 import '../../../domain/entities/money.dart';
 import '../../../domain/entities/product.dart';
 import '../../providers/sales_orders_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/sanaa_card.dart';
 
 class CreateOrderScreen extends StatefulWidget {
   const CreateOrderScreen({super.key});
@@ -90,9 +93,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('customer_name'),
                       prefixIcon: const Icon(Icons.person_outline_rounded),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? loc.text('customer_name')
-                        : null,
+                    validator: FormValidators.required(
+                      message: loc.text('customer_name'),
+                      isArabic: isArabic,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -102,9 +106,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('customer_phone'),
                       prefixIcon: const Icon(Icons.phone_outlined),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? loc.text('customer_phone')
-                        : null,
+                    validator: FormValidators.egyptianPhone(isArabic: isArabic),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -196,9 +198,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       labelText: loc.text('advance_amount'),
                       prefixIcon: const Icon(Icons.payments_outlined),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? loc.text('advance_amount')
-                        : null,
+                    validator: FormValidators.depositNotExceedingTotal(
+                      totalAmount: totalPrice,
+                      isArabic: isArabic,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   ListTile(
@@ -319,16 +322,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     required bool isDark,
     required List<Widget> children,
   }) {
-    return Container(
+    return SanaaCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          width: AppDimensions.borderWidth,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -350,10 +345,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   Future<void> _submitOrder() async {
     if (!_formKey.currentState!.validate() || _selectedProduct == null) return;
 
-    final advance = double.tryParse(_advanceController.text.trim()) ?? 0.0;
+    final advance =
+        NumberNormalizer.tryParseDouble(_advanceController.text.trim()) ?? 0.0;
+    final normalizedPhone =
+        NumberNormalizer.normalizePhone(_customerPhoneController.text.trim());
+
     final success = await context.read<SalesOrdersProvider>().createOrder(
       customerName: _customerNameController.text.trim(),
-      customerPhone: _customerPhoneController.text.trim(),
+      customerPhone: normalizedPhone,
       customerCity: _customerCityController.text.trim(),
       product: _selectedProduct!,
       quantity: _quantity,

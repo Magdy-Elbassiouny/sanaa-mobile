@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/number_normalizer.dart';
 import '../../../domain/entities/raw_material.dart';
 import '../../../domain/entities/stock_move.dart';
 import '../../providers/inventory_provider.dart';
@@ -256,7 +257,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                final qty = double.tryParse(qtyController.text.trim()) ?? 0.0;
+                final qty =
+                    NumberNormalizer.tryParseDouble(qtyController.text.trim()) ??
+                    0.0;
                 if (qty > 0) {
                   await context.read<InventoryProvider>().adjustStock(
                     materialId: mat.id,

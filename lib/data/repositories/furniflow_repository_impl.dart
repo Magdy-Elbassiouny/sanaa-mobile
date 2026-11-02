@@ -3,19 +3,27 @@ import '../../core/database/app_database.dart';
 import '../../core/database/database_tables.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/id_generator.dart';
-import '../../domain/entities/customer.dart';
-import '../../domain/entities/product.dart';
+import '../../domain/entities/ai_insight.dart';
+import '../../domain/entities/approval.dart';
+import '../../domain/entities/audit_log_entry.dart';
 import '../../domain/entities/bom.dart';
+import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/cost_ledger.dart';
+import '../../domain/entities/customer.dart';
+import '../../domain/entities/manufacturing_order.dart';
+import '../../domain/entities/money.dart';
+import '../../domain/entities/order_bom.dart';
+import '../../domain/entities/order_item_specs.dart';
+import '../../domain/entities/product.dart';
+import '../../domain/entities/pulse_alert.dart';
+import '../../domain/entities/purchase_request.dart';
+import '../../domain/entities/quality_check.dart';
 import '../../domain/entities/raw_material.dart';
 import '../../domain/entities/sales_order.dart';
-import '../../domain/entities/manufacturing_order.dart';
-import '../../domain/entities/work_order.dart';
 import '../../domain/entities/stock_move.dart';
-import '../../domain/entities/quality_check.dart';
-import '../../domain/entities/cost_ledger.dart';
-import '../../domain/entities/ai_insight.dart';
-import '../../domain/entities/chat_message.dart';
-import '../../domain/entities/money.dart';
+import '../../domain/entities/stock_reservation.dart';
+import '../../domain/entities/supplier.dart';
+import '../../domain/entities/work_order.dart';
 import '../../domain/repositories/furniflow_repository.dart';
 
 class FurniFlowRepositoryImpl implements FurniFlowRepository {
@@ -869,5 +877,810 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
   @override
   Future<void> resetDemoData() async {
     await _appDatabase.resetAndSeedDemoData();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Furniture Configurator (Specs)
+  // ---------------------------------------------------------------------------
+  @override
+  Future<OrderItemSpecs?> getOrderItemSpecs(String orderId) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableOrderItemSpecs,
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return OrderItemSpecs.fromMap(rows.first);
+  }
+
+  @override
+  Future<void> saveOrderItemSpecs(OrderItemSpecs specs) async {
+    final db = await _db;
+    await db.insert(
+      DatabaseTables.tableOrderItemSpecs,
+      specs.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Order BOM & Cost Simulator
+  // ---------------------------------------------------------------------------
+  @override
+  Future<List<OrderBom>> getOrderBoms(String orderId) async {
+    final db = await _db;
+    final bomRows = await db.query(
+      DatabaseTables.tableOrderBoms,
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      orderBy: 'version DESC',
+    );
+
+    final List<OrderBom> result = [];
+    for (final row in bomRows) {
+      final bomId = row['id'] as String;
+      final itemRows = await db.query(
+        DatabaseTables.tableOrderBomItems,
+        where: 'order_bom_id = ?',
+        whereArgs: [bomId],
+      );
+      final items = itemRows.map((r) => OrderBomItem.fromMap(r)).toList();
+      result.add(OrderBom.fromMap(row, items: items));
+    }
+    return result;
+  }
+
+  @override
+  Future<OrderBom?> getApprovedOrderBom(String orderId) async {
+    final db = await _db;
+    final bomRows = await db.query(
+      DatabaseTables.tableOrderBoms,
+      where: 'order_id = ? AND is_approved = 1',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (bomRows.isEmpty) return null;
+
+    final bomId = bomRows.first['id'] as String;
+    final itemRows = await db.query(
+      DatabaseTables.tableOrderBomItems,
+      where: 'order_bom_id = ?',
+      whereArgs: [bomId],
+    );
+    final items = itemRows.map((r) => OrderBomItem.fromMap(r)).toList();
+    return OrderBom.fromMap(bomRows.first, items: items);
+  }
+
+  @override
+  Future<void> saveOrderBom(OrderBom bom) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.insert(
+        DatabaseTables.tableOrderBoms,
+        bom.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.delete(
+        DatabaseTables.tableOrderBomItems,
+        where: 'order_bom_id = ?',
+        whereArgs: [bom.id],
+      );
+      for (final item in bom.items) {
+        await txn.insert(
+          DatabaseTables.tableOrderBomItems,
+          item.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
+  @override
+  Future<void> approveOrderBom({
+    required String orderBomId,
+    required String approvedBy,
+    required String userRole,
+    String? note,
+  }) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        DatabaseTables.tableOrderBoms,
+        where: 'id = ?',
+        whereArgs: [orderBomId],
+      );
+      if (rows.isEmpty) return;
+      final orderId = rows.first['order_id'] as String;
+      final totalCost = rows.first['total_cost'] as int;
+
+      await txn.update(
+        DatabaseTables.tableOrderBoms,
+        {'is_approved': 0},
+        where: 'order_id = ?',
+        whereArgs: [orderId],
+      );
+
+      final now = DateTime.now();
+      await txn.update(
+        DatabaseTables.tableOrderBoms,
+        {
+          'is_approved': 1,
+          'approved_by': approvedBy,
+          'approved_at': now.toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [orderBomId],
+      );
+
+      await txn.update(
+        DatabaseTables.tableManufacturingOrders,
+        {'estimated_cost': totalCost},
+        where: 'sales_order_id = ?',
+        whereArgs: [orderId],
+      );
+
+      await txn.insert(
+        DatabaseTables.tableApprovals,
+        Approval(
+          id: IdGenerator.nextUuid(),
+          entityType: 'order_bom',
+          entityId: orderBomId,
+          decision: ApprovalDecision.approved,
+          userName: approvedBy,
+          userRole: userRole,
+          note: note ?? 'تم اعتماد مواصفات وتكلفة تصنيع هذا الإصدار من الـ BOM',
+          createdAt: now,
+        ).toMap(),
+      );
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'bom_approval',
+          actorName: approvedBy,
+          actorRole: userRole,
+          entityType: 'order_bom',
+          entityId: orderBomId,
+          details:
+              'اعتماد الإصدار رقم ${rows.first['version']} للطلب $orderId بتكلفة ${totalCost / 100} ج.م',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Stock Check & Reservations
+  // ---------------------------------------------------------------------------
+  @override
+  Future<Map<String, dynamic>> checkMaterialAvailability(String orderId) async {
+    final bom = await getApprovedOrderBom(orderId);
+    if (bom == null || bom.items.isEmpty) {
+      return {'hasShortage': false, 'items': <Map<String, dynamic>>[]};
+    }
+
+    final db = await _db;
+    final List<Map<String, dynamic>> statusList = [];
+    bool hasAnyShortage = false;
+
+    for (final item in bom.items) {
+      final matRows = await db.query(
+        DatabaseTables.tableRawMaterials,
+        where: 'id = ?',
+        whereArgs: [item.materialId],
+      );
+      final onHand = matRows.isNotEmpty
+          ? (matRows.first['current_stock'] as num).toDouble()
+          : 0.0;
+
+      final resRows = await db.rawQuery(
+        "SELECT SUM(reserved_quantity) as total_reserved FROM ${DatabaseTables.tableStockReservations} WHERE material_id = ? AND status = 'active' AND order_id != ?",
+        [item.materialId, orderId],
+      );
+      final reservedByOthers =
+          resRows.isNotEmpty && resRows.first['total_reserved'] != null
+              ? (resRows.first['total_reserved'] as num).toDouble()
+              : 0.0;
+
+      final available =
+          onHand - reservedByOthers > 0 ? onHand - reservedByOthers : 0.0;
+      final requiredQty = item.finalQuantity;
+      final shortage = requiredQty > available ? requiredQty - available : 0.0;
+      if (shortage > 0) hasAnyShortage = true;
+
+      statusList.add({
+        'material_id': item.materialId,
+        'material_name': item.materialNameAr,
+        'unit': item.unit,
+        'required_quantity': requiredQty,
+        'available_stock': available,
+        'on_hand': onHand,
+        'shortage_quantity': shortage,
+        'status': shortage == 0
+            ? 'available'
+            : (available > 0 ? 'partially_available' : 'shortage'),
+      });
+    }
+
+    return {'hasShortage': hasAnyShortage, 'items': statusList};
+  }
+
+  @override
+  Future<void> reserveStockForOrder({
+    required String orderId,
+    required String actorName,
+    required String actorRole,
+  }) async {
+    final db = await _db;
+    final availability = await checkMaterialAvailability(orderId);
+    final items = (availability['items'] as List<dynamic>?) ?? [];
+    if (items.isEmpty) return;
+
+    final now = DateTime.now();
+
+    await db.transaction((txn) async {
+      await txn.update(
+        DatabaseTables.tableStockReservations,
+        {'status': 'released', 'updated_at': now.toIso8601String()},
+        where: "order_id = ? AND status = 'active'",
+        whereArgs: [orderId],
+      );
+
+      for (final item in items) {
+        final matId = item['material_id'] as String;
+        final requiredQty = (item['required_quantity'] as num).toDouble();
+        final available = (item['available_stock'] as num).toDouble();
+        final shortage = (item['shortage_quantity'] as num).toDouble();
+
+        final reserveQty = available >= requiredQty ? requiredQty : available;
+        if (reserveQty > 0) {
+          await txn.insert(
+            DatabaseTables.tableStockReservations,
+            StockReservation(
+              id: IdGenerator.nextUuid(),
+              orderId: orderId,
+              materialId: matId,
+              reservedQuantity: reserveQty,
+              status: ReservationStatus.active,
+              createdAt: now,
+              updatedAt: now,
+            ).toMap(),
+          );
+        }
+
+        if (shortage > 0) {
+          final existingAlerts = await txn.query(
+            DatabaseTables.tablePulseAlerts,
+            where:
+                "related_order_id = ? AND related_material_id = ? AND status != 'resolved'",
+            whereArgs: [orderId, matId],
+          );
+
+          if (existingAlerts.isEmpty) {
+            final matName = item['material_name'] as String;
+            final unit = item['unit'] as String;
+            await txn.insert(
+              DatabaseTables.tablePulseAlerts,
+              PulseAlert(
+                id: IdGenerator.nextUuid(),
+                type: 'material_shortage',
+                severity: PulseAlertSeverity.high,
+                title: 'عجز خامات: $matName',
+                titleAr: 'عجز خامات: $matName',
+                explanation:
+                    'الكمية المطلوبة للطلب $requiredQty $unit ولكن المتاح $available $unit (عجز $shortage $unit)',
+                explanationAr:
+                    'الكمية المطلوبة للطلب $requiredQty $unit ولكن المتاح $available $unit (عجز $shortage $unit)',
+                recommendedAction:
+                    'إنشاء طلب شراء فوري لتغطية العجز مع هامش أمان',
+                recommendedActionAr:
+                    'إنشاء طلب شراء فوري لتغطية العجز مع هامش أمان',
+                relatedOrderId: orderId,
+                relatedMaterialId: matId,
+                shortageQuantity: shortage,
+                status: PulseAlertStatus.open,
+                createdAt: now,
+              ).toMap(),
+            );
+          }
+        }
+      }
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'stock_reserved',
+          actorName: actorName,
+          actorRole: actorRole,
+          entityType: 'sales_order',
+          entityId: orderId,
+          details: 'حجز الخامات المتاحة وفحص العجز للطلب $orderId',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<void> releaseStockForOrder({
+    required String orderId,
+    required String actorName,
+    required String actorRole,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now();
+    await db.transaction((txn) async {
+      await txn.update(
+        DatabaseTables.tableStockReservations,
+        {'status': 'released', 'updated_at': now.toIso8601String()},
+        where: "order_id = ? AND status = 'active'",
+        whereArgs: [orderId],
+      );
+
+      await txn.update(
+        DatabaseTables.tablePulseAlerts,
+        {'status': 'resolved', 'resolved_at': now.toIso8601String()},
+        where: "related_order_id = ? AND status != 'resolved'",
+        whereArgs: [orderId],
+      );
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'stock_released',
+          actorName: actorName,
+          actorRole: actorRole,
+          entityType: 'sales_order',
+          entityId: orderId,
+          details: 'تحرير الخامات المحجوزة للطلب $orderId',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<List<StockReservation>> getStockReservations(String orderId) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableStockReservations,
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map((r) => StockReservation.fromMap(r)).toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getOrderMaterialsStatus(
+    String orderId,
+  ) async {
+    final availability = await checkMaterialAvailability(orderId);
+    final items = availability['items'] as List<dynamic>?;
+    return items?.cast<Map<String, dynamic>>() ?? [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Factory Pulse Alerts
+  // ---------------------------------------------------------------------------
+  @override
+  Future<List<PulseAlert>> getPulseAlerts({bool openOnly = false}) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tablePulseAlerts,
+      where: openOnly ? "status != 'resolved'" : null,
+      orderBy: 'created_at DESC',
+    );
+    return rows.map((r) => PulseAlert.fromMap(r)).toList();
+  }
+
+  @override
+  Future<void> evaluateShortageAlerts() async {
+    final db = await _db;
+    final orderRows = await db.query(
+      DatabaseTables.tableSalesOrders,
+      where: "status IN ('confirmed', 'inProduction')",
+    );
+    for (final row in orderRows) {
+      final orderId = row['id'] as String;
+      await reserveStockForOrder(
+        orderId: orderId,
+        actorName: 'نظام مراقبة المصنع',
+        actorRole: 'System Automation',
+      );
+    }
+  }
+
+  @override
+  Future<void> resolvePulseAlert(String alertId) async {
+    final db = await _db;
+    await db.update(
+      DatabaseTables.tablePulseAlerts,
+      {'status': 'resolved', 'resolved_at': DateTime.now().toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [alertId],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Suppliers & Purchasing
+  // ---------------------------------------------------------------------------
+  @override
+  Future<List<Supplier>> getSuppliers() async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableSuppliers,
+      orderBy: 'rating DESC',
+    );
+    return rows.map((r) => Supplier.fromMap(r)).toList();
+  }
+
+  @override
+  Future<Supplier?> getSupplierById(String id) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableSuppliers,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return Supplier.fromMap(rows.first);
+  }
+
+  @override
+  Future<List<PurchaseRequest>> getPurchaseRequests() async {
+    final db = await _db;
+    final prRows = await db.query(
+      DatabaseTables.tablePurchaseRequests,
+      orderBy: 'created_at DESC',
+    );
+
+    final List<PurchaseRequest> result = [];
+    for (final prRow in prRows) {
+      final prId = prRow['id'] as String;
+      final itemRows = await db.query(
+        DatabaseTables.tablePurchaseRequestItems,
+        where: 'pr_id = ?',
+        whereArgs: [prId],
+      );
+      final items =
+          itemRows.map((r) => PurchaseRequestItem.fromMap(r)).toList();
+      result.add(PurchaseRequest.fromMap(prRow, items: items));
+    }
+    return result;
+  }
+
+  @override
+  Future<PurchaseRequest?> getPurchaseRequestById(String id) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tablePurchaseRequests,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final itemRows = await db.query(
+      DatabaseTables.tablePurchaseRequestItems,
+      where: 'pr_id = ?',
+      whereArgs: [id],
+    );
+    final items = itemRows.map((r) => PurchaseRequestItem.fromMap(r)).toList();
+    return PurchaseRequest.fromMap(rows.first, items: items);
+  }
+
+  @override
+  Future<void> createPurchaseRequest(
+    PurchaseRequest pr, {
+    String? alertId,
+  }) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.insert(DatabaseTables.tablePurchaseRequests, pr.toMap());
+      for (final item in pr.items) {
+        await txn.insert(DatabaseTables.tablePurchaseRequestItems, item.toMap());
+      }
+
+      if (alertId != null) {
+        await txn.update(
+          DatabaseTables.tablePulseAlerts,
+          {'status': 'acknowledged'},
+          where: 'id = ?',
+          whereArgs: [alertId],
+        );
+      }
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'purchase_request_created',
+          actorName: pr.createdBy,
+          actorRole: 'Procurement Specialist',
+          entityType: 'purchase_request',
+          entityId: pr.id,
+          details:
+              'إنشاء طلب شراء ${pr.prNumber} بمبلغ ${pr.totalEstimatedCost.format()}',
+          timestamp: DateTime.now(),
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<void> approvePurchaseRequest({
+    required String prId,
+    required String approverName,
+    required String approverRole,
+    String? note,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now();
+    await db.transaction((txn) async {
+      await txn.update(
+        DatabaseTables.tablePurchaseRequests,
+        {
+          'status': PurchaseRequestStatus.approved.name,
+          'updated_at': now.toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [prId],
+      );
+
+      await txn.insert(
+        DatabaseTables.tableApprovals,
+        Approval(
+          id: IdGenerator.nextUuid(),
+          entityType: 'purchase_request',
+          entityId: prId,
+          decision: ApprovalDecision.approved,
+          userName: approverName,
+          userRole: approverRole,
+          note: note ?? 'تم اعتماد طلب الشراء من الإدارة',
+          createdAt: now,
+        ).toMap(),
+      );
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'purchase_approved',
+          actorName: approverName,
+          actorRole: approverRole,
+          entityType: 'purchase_request',
+          entityId: prId,
+          details:
+              'اعتماد طلب الشراء $prId بواسطة $approverName ($approverRole)',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<void> rejectPurchaseRequest({
+    required String prId,
+    required String rejecterName,
+    required String rejecterRole,
+    String? note,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now();
+    await db.transaction((txn) async {
+      await txn.update(
+        DatabaseTables.tablePurchaseRequests,
+        {
+          'status': PurchaseRequestStatus.rejected.name,
+          'updated_at': now.toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [prId],
+      );
+
+      await txn.insert(
+        DatabaseTables.tableApprovals,
+        Approval(
+          id: IdGenerator.nextUuid(),
+          entityType: 'purchase_request',
+          entityId: prId,
+          decision: ApprovalDecision.rejected,
+          userName: rejecterName,
+          userRole: rejecterRole,
+          note: note ?? 'تم رفض طلب الشراء',
+          createdAt: now,
+        ).toMap(),
+      );
+
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'purchase_rejected',
+          actorName: rejecterName,
+          actorRole: rejecterRole,
+          entityType: 'purchase_request',
+          entityId: prId,
+          details: 'رفض طلب الشراء $prId بواسطة $rejecterName ($rejecterRole)',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<void> receivePurchaseGoods({
+    required String prId,
+    required double receivedQuantity,
+    required String actorName,
+    required String actorRole,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now();
+
+    await db.transaction((txn) async {
+      final prRows = await txn.query(
+        DatabaseTables.tablePurchaseRequests,
+        where: 'id = ?',
+        whereArgs: [prId],
+      );
+      if (prRows.isEmpty) return;
+
+      final itemRows = await txn.query(
+        DatabaseTables.tablePurchaseRequestItems,
+        where: 'pr_id = ?',
+        whereArgs: [prId],
+      );
+      if (itemRows.isEmpty) return;
+
+      for (final item in itemRows) {
+        final matId = item['material_id'] as String;
+        final unitCost = _moneyFromDb(item['estimated_unit_cost']);
+        final qtyToReceive = receivedQuantity > 0
+            ? receivedQuantity
+            : (item['quantity_requested'] as num).toDouble();
+
+        // A. Inbound Stock Move
+        await txn.insert(DatabaseTables.tableStockMoves, {
+          'id': IdGenerator.nextUuid(),
+          'material_id': matId,
+          'mo_id': null,
+          'move_type': StockMoveType.inboundReceipt.name,
+          'quantity': qtyToReceive,
+          'cost_per_unit': unitCost.inPiastres,
+          'timestamp': now.toIso8601String(),
+          'recorded_by': '$actorName ($actorRole)',
+        });
+
+        // B. Update Raw Material Stock and Weighted Average Cost
+        final matRows = await txn.query(
+          DatabaseTables.tableRawMaterials,
+          where: 'id = ?',
+          whereArgs: [matId],
+        );
+        if (matRows.isNotEmpty) {
+          final oldStock =
+              (matRows.first['current_stock'] as num).toDouble();
+          final oldCost = _moneyFromDb(matRows.first['average_cost']);
+          final newStock = oldStock + qtyToReceive;
+
+          final newAvgCostPiastres = newStock > 0
+              ? (((oldStock * oldCost.inPiastres) +
+                          (qtyToReceive * unitCost.inPiastres)) /
+                      newStock)
+                  .round()
+              : unitCost.inPiastres;
+
+          await txn.update(
+            DatabaseTables.tableRawMaterials,
+            {
+              'current_stock': newStock,
+              'average_cost': newAvgCostPiastres,
+              'updated_at': now.toIso8601String(),
+            },
+            where: 'id = ?',
+            whereArgs: [matId],
+          );
+        }
+
+        // C. Update PR Item received quantity
+        final prevReceived =
+            (item['quantity_received'] as num?)?.toDouble() ?? 0.0;
+        await txn.update(
+          DatabaseTables.tablePurchaseRequestItems,
+          {'quantity_received': prevReceived + qtyToReceive},
+          where: 'id = ?',
+          whereArgs: [item['id']],
+        );
+
+        // D. Re-evaluate shortage alerts for this material:
+        final openAlerts = await txn.query(
+          DatabaseTables.tablePulseAlerts,
+          where: "related_material_id = ? AND status != 'resolved'",
+          whereArgs: [matId],
+        );
+
+        for (final alert in openAlerts) {
+          final shortageQty =
+              (alert['shortage_quantity'] as num?)?.toDouble() ?? 0.0;
+          if (qtyToReceive >= shortageQty) {
+            await txn.update(
+              DatabaseTables.tablePulseAlerts,
+              {
+                'status': 'resolved',
+                'resolved_at': now.toIso8601String(),
+              },
+              where: 'id = ?',
+              whereArgs: [alert['id']],
+            );
+          }
+        }
+      }
+
+      // Mark PR as received
+      await txn.update(
+        DatabaseTables.tablePurchaseRequests,
+        {
+          'status': PurchaseRequestStatus.received.name,
+          'updated_at': now.toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [prId],
+      );
+
+      // Record Audit Log
+      await txn.insert(
+        DatabaseTables.tableAuditLog,
+        AuditLogEntry(
+          id: IdGenerator.nextUuid(),
+          action: 'goods_received',
+          actorName: actorName,
+          actorRole: actorRole,
+          entityType: 'purchase_request',
+          entityId: prId,
+          details:
+              'استلام بضاعة أمر الشراء $prId في المخزن بنجاح وتحديث تكلفة ورصيد الخامات',
+          timestamp: now,
+        ).toMap(),
+      );
+    });
+  }
+
+  @override
+  Future<List<Approval>> getApprovalsForEntity(String entityId) async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableApprovals,
+      where: 'entity_id = ?',
+      whereArgs: [entityId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map((r) => Approval.fromMap(r)).toList();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 4: Audit Log
+  // ---------------------------------------------------------------------------
+  @override
+  Future<List<AuditLogEntry>> getAuditLogs() async {
+    final db = await _db;
+    final rows = await db.query(
+      DatabaseTables.tableAuditLog,
+      orderBy: 'timestamp DESC',
+    );
+    return rows.map((r) => AuditLogEntry.fromMap(r)).toList();
+  }
+
+  @override
+  Future<void> recordAuditLog(AuditLogEntry entry) async {
+    final db = await _db;
+    await db.insert(DatabaseTables.tableAuditLog, entry.toMap());
   }
 }

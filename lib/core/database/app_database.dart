@@ -54,7 +54,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -65,6 +65,9 @@ class AppDatabase {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await upgradeToVersion2(db);
+        }
+        if (oldVersion < 3) {
+          await upgradeToVersion3(db);
         }
       },
     );
@@ -123,6 +126,105 @@ class AppDatabase {
     await db.execute(DatabaseTables.createQualityChecksSql);
     await db.execute(DatabaseTables.createCostLedgersSql);
     await db.execute(DatabaseTables.createChatMessagesSql);
+    await db.execute(DatabaseTables.createOrderItemSpecsSql);
+    await db.execute(DatabaseTables.createOrderBomsSql);
+    await db.execute(DatabaseTables.createOrderBomItemsSql);
+    await db.execute(DatabaseTables.createStockReservationsSql);
+    await db.execute(DatabaseTables.createPulseAlertsSql);
+    await db.execute(DatabaseTables.createSuppliersSql);
+    await db.execute(DatabaseTables.createPurchaseRequestsSql);
+    await db.execute(DatabaseTables.createPurchaseRequestItemsSql);
+    await db.execute(DatabaseTables.createApprovalsSql);
+    await db.execute(DatabaseTables.createAuditLogSql);
+  }
+
+  Future<void> upgradeToVersion3(Database db) async {
+    // 1. Create all Step 4 Order Journey tables
+    await db.execute(DatabaseTables.createOrderItemSpecsSql);
+    await db.execute(DatabaseTables.createOrderBomsSql);
+    await db.execute(DatabaseTables.createOrderBomItemsSql);
+    await db.execute(DatabaseTables.createStockReservationsSql);
+    await db.execute(DatabaseTables.createPulseAlertsSql);
+    await db.execute(DatabaseTables.createSuppliersSql);
+    await db.execute(DatabaseTables.createPurchaseRequestsSql);
+    await db.execute(DatabaseTables.createPurchaseRequestItemsSql);
+    await db.execute(DatabaseTables.createApprovalsSql);
+    await db.execute(DatabaseTables.createAuditLogSql);
+
+    // 2. Task 0: Migrate any legacy stored 'delayed' statuses to their real statuses
+    await db.execute(
+      "UPDATE ${DatabaseTables.tableManufacturingOrders} SET status = 'inProgress' WHERE status = 'delayed'",
+    );
+    await db.execute(
+      "UPDATE ${DatabaseTables.tableSalesOrders} SET status = 'inProduction' WHERE status = 'delayed'",
+    );
+
+    // 3. Seed suppliers if empty
+    await _seedSuppliers(db);
+  }
+
+  Future<void> _seedSuppliers(DatabaseExecutor db) async {
+    final existing = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSuppliers}',
+    );
+    final count = existing.isNotEmpty ? (existing.first['count'] as int? ?? 0) : 0;
+    if (count > 0) return;
+
+    final now = DateTime.now().toIso8601String();
+    final suppliers = [
+      {
+        'id': 'sup-001',
+        'name': 'Damietta Steamed Beech & Timber Import Co.',
+        'name_ar': 'الشركة الدولية لتجارة واستيراد الأخشاب - دمياط',
+        'contact_person': 'حاج محمود السنباطي',
+        'phone': '01001234567',
+        'email': 'sunbati.timber@damiettawood.com',
+        'address': 'شطا - مجمع مخازن الأخشاب، دمياط',
+        'materials_supplied': 'خشب زان روماني، خشب أرو يوغوسلافي',
+        'rating': 4.9,
+        'created_at': now,
+      },
+      {
+        'id': 'sup-002',
+        'name': 'Delta Board & Veneer Trading',
+        'name_ar': 'شركة الدلتا للألواح والمسطحات وقشرة الخشب',
+        'contact_person': 'أ / حسام الدسوقي',
+        'phone': '01123456789',
+        'email': 'desouky.panels@deltawood.eg',
+        'address': 'طريق دمياط / بورسعيد السريع، أمام مدينة الأثاث',
+        'materials_supplied': 'ألواح MDF تايلاندي 18مم، قشرة أرو طبيعي',
+        'rating': 4.7,
+        'created_at': now,
+      },
+      {
+        'id': 'sup-003',
+        'name': 'El-Nile Velvet & Upholstery Fabrics',
+        'name_ar': 'مؤسسة النيل لأقمشة التنجيد والمخمل الفاخر',
+        'contact_person': 'أ / طارق رضوان',
+        'phone': '01234567890',
+        'email': 'radwan.fabrics@niletextile.com',
+        'address': 'شارع الجلاء، ميدان الساعة، دمياط',
+        'materials_supplied': 'قماش تنجيد مخمل، إسفنج كثافة عالية',
+        'rating': 4.8,
+        'created_at': now,
+      },
+      {
+        'id': 'sup-004',
+        'name': 'Al-Ahram Architectural Fittings & Blum Hardware',
+        'name_ar': 'الأهرام للإكسسوارات والسكك الهيدروليكية',
+        'contact_person': 'م / شريف المنشاوي',
+        'phone': '01509876543',
+        'email': 'minshawy.fittings@ahramhardware.eg',
+        'address': 'المنطقة الصناعية، هنجر 7، مدينة دمياط للأثاث',
+        'materials_supplied': 'مفصلات وسكك إدراج بلوم هيدروليك، مقابض نحاس أنتيك',
+        'rating': 4.9,
+        'created_at': now,
+      },
+    ];
+
+    for (final s in suppliers) {
+      await db.insert(DatabaseTables.tableSuppliers, s);
+    }
   }
 
   Future<void> seedInitialFactoryData(DatabaseExecutor db, {bool force = false}) async {
@@ -1297,6 +1399,101 @@ class AppDatabase {
 
     for (final cost in costEntries) {
       await db.insert(DatabaseTables.tableCostLedgers, cost);
+    }
+
+    // 12. Seed default Damietta suppliers
+    await _seedSuppliers(db);
+
+    // 13. Seed custom specs for so-09 (Queen Salon)
+    final initialSpecs = {
+      'id': 'spec-seed-01',
+      'order_id': 'so-09',
+      'order_item_id': 'item-so-09',
+      'product_model': 'صالون الملكة الفاخر (Queen Salon)',
+      'length_cm': 230.0,
+      'width_cm': 95.0,
+      'height_cm': 90.0,
+      'wood_type': 'خشب زان روماني مجفف',
+      'color_finish': 'أستر جوزي مطفي + ورق ذهب فرنسي عيار 24',
+      'fabric': 'مخمل تركي رمادي كابوتنيه يدوي',
+      'accessories': '["مقابض نحاس أنتيك أصلية","أرجل نحاسية منقوشة"]',
+      'quantity': 1,
+      'notes': 'تعديل خاص لمقاسات الصالة مع زيادة عمق الجلسة 5 سم',
+      'created_at': d(daysAgo(25)),
+    };
+    await db.insert(DatabaseTables.tableOrderItemSpecs, initialSpecs);
+
+    // 14. Seed approved OrderBom for so-09
+    final initialOrderBom = {
+      'id': 'obom-seed-01',
+      'order_id': 'so-09',
+      'version': 1,
+      'is_approved': 1,
+      'materials_cost': p(32500.0),
+      'waste_percent': 10.0,
+      'labor_hours': 45.0,
+      'labor_rate_per_hour': p(150.0),
+      'labor_cost': p(6750.0),
+      'overhead_percent': 15.0,
+      'overhead_cost': p(4875.0),
+      'total_cost': p(44125.0),
+      'target_margin_percent': 25.0,
+      'suggested_price': p(58833.0),
+      'approved_by': 'المهندس أحمد الدسوقي (مدير الورشة)',
+      'approved_at': d(daysAgo(24)),
+      'created_at': d(daysAgo(24)),
+    };
+    await db.insert(DatabaseTables.tableOrderBoms, initialOrderBom);
+
+    final initialOrderBomItems = [
+      {
+        'id': 'obomi-01',
+        'order_bom_id': 'obom-seed-01',
+        'material_id': 'mat-001',
+        'material_name_ar': 'خشب زان روماني مجفف',
+        'material_name_en': 'Romanian Steamed Beechwood',
+        'scaling_type': 'surfaceArea',
+        'base_quantity': 0.45,
+        'scaled_quantity': 0.50,
+        'waste_factor_percent': 10.0,
+        'final_quantity': 0.55,
+        'unit': 'متر مكعب (m3)',
+        'unit_cost': p(28500.0),
+        'line_cost': p(15675.0),
+      },
+      {
+        'id': 'obomi-02',
+        'order_bom_id': 'obom-seed-01',
+        'material_id': 'mat-006',
+        'material_name_ar': 'قماش تنجيد مخملي تركي نخب أول',
+        'material_name_en': 'Turkish Velvet Fabric',
+        'scaling_type': 'fabric',
+        'base_quantity': 18.0,
+        'scaled_quantity': 19.5,
+        'waste_factor_percent': 8.0,
+        'final_quantity': 21.0,
+        'unit': 'متر طولي (m)',
+        'unit_cost': p(260.0),
+        'line_cost': p(5460.0),
+      },
+      {
+        'id': 'obomi-03',
+        'order_bom_id': 'obom-seed-01',
+        'material_id': 'mat-008',
+        'material_name_ar': 'إكسسوارات ومقابض نحاس أنتيك',
+        'material_name_en': 'Antique Brass Fittings',
+        'scaling_type': 'fixed',
+        'base_quantity': 1.0,
+        'scaled_quantity': 1.0,
+        'waste_factor_percent': 0.0,
+        'final_quantity': 1.0,
+        'unit': 'طقم (Set)',
+        'unit_cost': p(2400.0),
+        'line_cost': p(2400.0),
+      },
+    ];
+    for (final bi in initialOrderBomItems) {
+      await db.insert(DatabaseTables.tableOrderBomItems, bi);
     }
   }
 }

@@ -13,6 +13,18 @@ class DatabaseTables {
   static const String tableCostLedgers = 'cost_ledgers';
   static const String tableChatMessages = 'chat_messages';
 
+  // Step 4: Order Journey Tables
+  static const String tableOrderItemSpecs = 'order_item_specs';
+  static const String tableOrderBoms = 'order_boms';
+  static const String tableOrderBomItems = 'order_bom_items';
+  static const String tableStockReservations = 'stock_reservations';
+  static const String tablePulseAlerts = 'pulse_alerts';
+  static const String tableSuppliers = 'suppliers';
+  static const String tablePurchaseRequests = 'purchase_requests';
+  static const String tablePurchaseRequestItems = 'purchase_request_items';
+  static const String tableApprovals = 'approvals';
+  static const String tableAuditLog = 'audit_log';
+
   static const List<String> allTables = [
     tableCustomers,
     tableProducts,
@@ -27,6 +39,16 @@ class DatabaseTables {
     tableQualityChecks,
     tableCostLedgers,
     tableChatMessages,
+    tableOrderItemSpecs,
+    tableOrderBoms,
+    tableOrderBomItems,
+    tableStockReservations,
+    tablePulseAlerts,
+    tableSuppliers,
+    tablePurchaseRequests,
+    tablePurchaseRequestItems,
+    tableApprovals,
+    tableAuditLog,
   ];
 
   static const String createCustomersSql =
@@ -224,6 +246,181 @@ class DatabaseTables {
       is_user INTEGER NOT NULL,
       timestamp TEXT NOT NULL,
       metadata_json TEXT
+    );
+  ''';
+
+  static const String createOrderItemSpecsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableOrderItemSpecs (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      order_item_id TEXT NOT NULL,
+      product_model TEXT NOT NULL,
+      length_cm REAL NOT NULL,
+      width_cm REAL NOT NULL,
+      height_cm REAL NOT NULL,
+      wood_type TEXT NOT NULL,
+      color_finish TEXT NOT NULL,
+      fabric TEXT,
+      accessories TEXT,
+      quantity INTEGER NOT NULL,
+      notes TEXT,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createOrderBomsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableOrderBoms (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      is_approved INTEGER NOT NULL DEFAULT 0,
+      materials_cost INTEGER NOT NULL,
+      waste_percent REAL NOT NULL,
+      labor_hours REAL NOT NULL,
+      labor_rate_per_hour INTEGER NOT NULL,
+      labor_cost INTEGER NOT NULL,
+      overhead_percent REAL NOT NULL,
+      overhead_cost INTEGER NOT NULL,
+      total_cost INTEGER NOT NULL,
+      target_margin_percent REAL NOT NULL,
+      suggested_price INTEGER NOT NULL,
+      approved_by TEXT,
+      approved_at TEXT,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createOrderBomItemsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableOrderBomItems (
+      id TEXT PRIMARY KEY,
+      order_bom_id TEXT NOT NULL,
+      material_id TEXT NOT NULL,
+      material_name_ar TEXT NOT NULL,
+      material_name_en TEXT NOT NULL,
+      scaling_type TEXT NOT NULL,
+      base_quantity REAL NOT NULL,
+      scaled_quantity REAL NOT NULL,
+      waste_factor_percent REAL NOT NULL,
+      final_quantity REAL NOT NULL,
+      unit TEXT NOT NULL,
+      unit_cost INTEGER NOT NULL,
+      line_cost INTEGER NOT NULL,
+      FOREIGN KEY (order_bom_id) REFERENCES $tableOrderBoms(id) ON DELETE CASCADE
+    );
+  ''';
+
+  static const String createStockReservationsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableStockReservations (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      material_id TEXT NOT NULL,
+      reserved_quantity REAL NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createPulseAlertsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tablePulseAlerts (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      title TEXT NOT NULL,
+      title_ar TEXT NOT NULL,
+      explanation TEXT NOT NULL,
+      explanation_ar TEXT NOT NULL,
+      recommended_action TEXT NOT NULL,
+      recommended_action_ar TEXT NOT NULL,
+      related_order_id TEXT,
+      related_material_id TEXT,
+      shortage_quantity REAL NOT NULL DEFAULT 0.0,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      resolved_at TEXT
+    );
+  ''';
+
+  static const String createSuppliersSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableSuppliers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      name_ar TEXT NOT NULL,
+      contact_person TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      email TEXT,
+      address TEXT NOT NULL,
+      materials_supplied TEXT NOT NULL,
+      rating REAL NOT NULL DEFAULT 4.5,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createPurchaseRequestsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tablePurchaseRequests (
+      id TEXT PRIMARY KEY,
+      pr_number TEXT NOT NULL UNIQUE,
+      order_id TEXT,
+      supplier_id TEXT,
+      supplier_name TEXT,
+      status TEXT NOT NULL,
+      total_estimated_cost INTEGER NOT NULL,
+      notes TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createPurchaseRequestItemsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tablePurchaseRequestItems (
+      id TEXT PRIMARY KEY,
+      pr_id TEXT NOT NULL,
+      material_id TEXT NOT NULL,
+      material_name_ar TEXT NOT NULL,
+      material_name_en TEXT NOT NULL,
+      quantity_requested REAL NOT NULL,
+      quantity_received REAL NOT NULL DEFAULT 0.0,
+      unit TEXT NOT NULL,
+      estimated_unit_cost INTEGER NOT NULL,
+      total_cost INTEGER NOT NULL,
+      FOREIGN KEY (pr_id) REFERENCES $tablePurchaseRequests(id) ON DELETE CASCADE
+    );
+  ''';
+
+  static const String createApprovalsSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableApprovals (
+      id TEXT PRIMARY KEY,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      decision TEXT NOT NULL,
+      user_name TEXT NOT NULL,
+      user_role TEXT NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL
+    );
+  ''';
+
+  static const String createAuditLogSql =
+      '''
+    CREATE TABLE IF NOT EXISTS $tableAuditLog (
+      id TEXT PRIMARY KEY,
+      action TEXT NOT NULL,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      details TEXT NOT NULL,
+      timestamp TEXT NOT NULL
     );
   ''';
 }

@@ -5,6 +5,10 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../providers/factory_dashboard_provider.dart';
+import '../../providers/inventory_provider.dart';
+import '../../providers/manufacturing_provider.dart';
+import '../../providers/sales_orders_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -95,6 +99,99 @@ class SettingsScreen extends StatelessWidget {
                 value: '1.0.0 (Release Master)',
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          _buildCard(
+            isDark: isDark,
+            title: isArabic ? 'بيانات العرض التجريبي' : 'Demo Factory Data',
+            children: [
+              Text(
+                isArabic
+                    ? 'إعادة ضبط قاعدة البيانات المحلية بالبيانات النموذجية الخاصة بمصانع دمياط وتحديث التواريخ لتكون متزامنة مع اليوم.'
+                    : 'Reset the local SQLite database to realistic Damietta factory demo seed data with all dates synchronized to today.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.statusRework,
+                  side: const BorderSide(color: AppColors.statusRework),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.restore_rounded),
+                label: Text(
+                  isArabic
+                      ? 'إعادة ضبط بيانات العرض (تجريبي)'
+                      : 'Reset Demo Data (Demo Only)',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                onPressed: () => _showResetDemoConfirmation(context, isArabic),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showResetDemoConfirmation(BuildContext context, bool isArabic) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isArabic ? 'إعادة ضبط بيانات العرض' : 'Reset Demo Data',
+        ),
+        content: Text(
+          isArabic
+              ? 'هل تريد بالتأكيد إعادة ضبط بيانات الورشة التجريبية؟ سيتم مسح أي تعديلات محلية وإعادة تهيئة الورشة بالبيانات النموذجية المعتمدة بتواريخ متزامنة مع اليوم.\n\n(مخصص للعرض التجريبي فقط)'
+              : 'Are you sure you want to reset demo factory data? Any local changes will be cleared and re-initialized with realistic seed data synchronized to today.\n\n(Intended for demo purposes only)',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusRework,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final dashboard =
+                  Provider.of<FactoryDashboardProvider?>(context, listen: false);
+              final salesProvider =
+                  Provider.of<SalesOrdersProvider?>(context, listen: false);
+              final moProvider =
+                  Provider.of<ManufacturingProvider?>(context, listen: false);
+              final invProvider =
+                  Provider.of<InventoryProvider?>(context, listen: false);
+              final messenger = ScaffoldMessenger.of(context);
+
+              if (dashboard != null) {
+                await dashboard.repository.resetDemoData();
+                await dashboard.loadDashboardData();
+                salesProvider?.loadOrders();
+                moProvider?.loadManufacturingOrders();
+                invProvider?.loadInventory();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isArabic
+                          ? 'تمت إعادة ضبط بيانات الورشة بنجاح'
+                          : 'Demo factory data reset successfully',
+                    ),
+                    backgroundColor: AppColors.statusCompleted,
+                  ),
+                );
+              }
+            },
+            child: Text(isArabic ? 'تأكيد إعادة الضبط' : 'Confirm Reset'),
           ),
         ],
       ),

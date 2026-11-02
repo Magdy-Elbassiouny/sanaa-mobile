@@ -144,7 +144,19 @@ class _ManufacturingOrdersScreenState extends State<ManufacturingOrdersScreen> {
                     ),
                   ],
                 ),
-                StatusChip.mo(mo.status, isArabic: isArabic),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (mo.isDelayed) ...[
+                      StatusChip(
+                        label: isArabic ? 'متأخر' : 'Delayed',
+                        color: AppColors.statusRework,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    StatusChip.mo(mo.status, isArabic: isArabic),
+                  ],
+                ),
               ],
             ),
           ),

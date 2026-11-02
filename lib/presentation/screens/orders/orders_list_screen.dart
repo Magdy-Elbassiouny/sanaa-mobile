@@ -257,7 +257,19 @@ class _OrdersListScreenState extends State<OrdersListScreen> {
                   color: isDark ? AppColors.woodLight : AppColors.woodPrimary,
                 ),
               ),
-              StatusChip.order(order.status, isArabic: isArabic),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (order.isDelayed) ...[
+                    StatusChip(
+                      label: isArabic ? 'متأخر' : 'Delayed',
+                      color: AppColors.statusRework,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  StatusChip.order(order.status, isArabic: isArabic),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 8),

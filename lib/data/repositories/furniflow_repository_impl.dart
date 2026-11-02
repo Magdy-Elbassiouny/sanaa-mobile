@@ -865,4 +865,9 @@ class FurniFlowRepositoryImpl implements FurniFlowRepository {
     final db = await _db;
     await db.delete(DatabaseTables.tableChatMessages);
   }
+
+  @override
+  Future<void> resetDemoData() async {
+    await _appDatabase.resetAndSeedDemoData();
+  }
 }

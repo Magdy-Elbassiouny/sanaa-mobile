@@ -13,6 +13,22 @@ class DatabaseTables {
   static const String tableCostLedgers = 'cost_ledgers';
   static const String tableChatMessages = 'chat_messages';
 
+  static const List<String> allTables = [
+    tableCustomers,
+    tableProducts,
+    tableBoms,
+    tableBomItems,
+    tableRawMaterials,
+    tableSalesOrders,
+    tableOrderItems,
+    tableManufacturingOrders,
+    tableWorkOrders,
+    tableStockMoves,
+    tableQualityChecks,
+    tableCostLedgers,
+    tableChatMessages,
+  ];
+
   static const String createCustomersSql =
       '''
     CREATE TABLE $tableCustomers (

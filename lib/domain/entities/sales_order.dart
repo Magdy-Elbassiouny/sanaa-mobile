@@ -95,4 +95,8 @@ class SalesOrder {
   bool get isInProduction => status == OrderStatus.inProduction;
   bool get isReady => status == OrderStatus.readyForDelivery;
   bool get isDelivered => status == OrderStatus.delivered;
+  bool get isDelayed =>
+      status != OrderStatus.delivered &&
+      status != OrderStatus.cancelled &&
+      promisedDeliveryDate.isBefore(DateTime.now());
 }

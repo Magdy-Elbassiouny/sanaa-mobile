@@ -70,4 +70,7 @@ abstract class FurniFlowRepository {
   Future<List<ChatMessage>> getChatHistory();
   Future<void> saveChatMessage(ChatMessage message);
   Future<void> clearChatHistory();
+
+  // Demo Data Reset
+  Future<void> resetDemoData();
 }

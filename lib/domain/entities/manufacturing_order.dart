@@ -6,8 +6,7 @@ enum MoStatus {
   scheduled,
   inProgress,
   qualityInspection,
-  completed,
-  delayed;
+  completed;
 
   String localized(bool isArabic) {
     switch (this) {
@@ -19,8 +18,6 @@ enum MoStatus {
         return isArabic ? 'فحص الجودة' : 'QC Inspection';
       case MoStatus.completed:
         return isArabic ? 'مكتمل' : 'Completed';
-      case MoStatus.delayed:
-        return isArabic ? 'متأخر' : 'Delayed';
     }
   }
 
@@ -74,7 +71,8 @@ class ManufacturingOrder {
   double get estimatedCostEgp => estimatedCost.inEgp;
   double get actualCostEgp => actualCost.inEgp;
 
-  bool get isDelayed => status == MoStatus.delayed;
+  bool get isDelayed =>
+      status != MoStatus.completed && targetDate.isBefore(DateTime.now());
   bool get isInProgress => status == MoStatus.inProgress;
   bool get isCompleted => status == MoStatus.completed;
 }

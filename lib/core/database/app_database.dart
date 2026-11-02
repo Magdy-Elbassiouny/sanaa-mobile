@@ -22,6 +22,20 @@ class AppDatabase {
     _database = db;
   }
 
+  /// Wipes all workshop tables and re-seeds with realistic demo data relative to DateTime.now().
+  /// Clearly intended for demo resets only.
+  Future<void> resetAndSeedDemoData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.execute('PRAGMA foreign_keys = OFF');
+      for (final table in DatabaseTables.allTables) {
+        await txn.execute('DELETE FROM $table');
+      }
+      await txn.execute('PRAGMA foreign_keys = ON');
+      await seedInitialFactoryData(txn, force: true);
+    });
+  }
+
   Future<Database> _initDatabase() async {
     // Enable FFI on desktop platforms (Windows, Linux, macOS)
     if (!kIsWeb &&
@@ -111,15 +125,17 @@ class AppDatabase {
     await db.execute(DatabaseTables.createChatMessagesSql);
   }
 
-  Future<void> seedInitialFactoryData(Database db) async {
-    // Idempotency guard: seed only on a fresh database
-    final existingCountResult = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}',
-    );
-    final count = existingCountResult.isNotEmpty
-        ? (existingCountResult.first['count'] as int? ?? 0)
-        : 0;
-    if (count > 0) return;
+  Future<void> seedInitialFactoryData(DatabaseExecutor db, {bool force = false}) async {
+    // Idempotency guard: seed only on a fresh database unless forced
+    if (!force) {
+      final existingCountResult = await db.rawQuery(
+        'SELECT COUNT(*) as count FROM ${DatabaseTables.tableSalesOrders}',
+      );
+      final count = existingCountResult.isNotEmpty
+          ? (existingCountResult.first['count'] as int? ?? 0)
+          : 0;
+      if (count > 0) return;
+    }
 
     int p(num egp) => (egp * 100).round();
     final now = DateTime.now();
@@ -839,7 +855,7 @@ class AppDatabase {
         'product_id': 'prod-001',
         'bom_id': 'bom-001',
         'quantity': 1,
-        'status': 'delayed',
+        'status': 'inProgress',
         'start_date': d(daysAgo(21)),
         'target_date': d(daysAgo(3, 1)),
         'estimated_cost': p(46800.0),

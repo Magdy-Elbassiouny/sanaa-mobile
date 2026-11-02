@@ -57,9 +57,6 @@ class StatusChip extends StatelessWidget {
       case MoStatus.completed:
         color = AppColors.statusCompleted;
         break;
-      case MoStatus.delayed:
-        color = AppColors.statusRework;
-        break;
       case MoStatus.scheduled:
         color = AppColors.woodPrimary;
         break;

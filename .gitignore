@@ -1,5 +1,7 @@
 # Miscellaneous
 *.class
+*.py
+scratch/
 *.log
 *.pyc
 *.swp

@@ -49,12 +49,13 @@ class Money implements Comparable<Money> {
   int get hashCode => piastres.hashCode;
 
   /// Formats value as EGP with Arabic or English locale and standard currency symbol.
-  String format({bool isArabic = true, bool showDecimals = false}) {
+  String format({bool? isArabic, String? locale, bool showDecimals = false}) {
+    final useArabic = isArabic ?? (locale == null || locale.toLowerCase().startsWith('ar'));
     final hasFractions = (piastres % 100) != 0;
     final pattern = (showDecimals || hasFractions) ? '#,##0.00' : '#,##0';
-    final formatter = NumberFormat(pattern, isArabic ? 'ar' : 'en');
+    final formatter = NumberFormat(pattern, useArabic ? 'ar' : 'en');
     final formatted = formatter.format(inEgp);
-    return isArabic ? '$formatted ج.م' : '$formatted EGP';
+    return useArabic ? '$formatted ج.م' : '$formatted EGP';
   }
 
   @override

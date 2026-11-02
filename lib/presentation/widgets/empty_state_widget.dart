@@ -14,12 +14,14 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.message,
+    String? message,
+    String? subtitle,
     this.actionLabel,
     this.actionIcon,
     VoidCallback? onActionPressed,
     VoidCallback? onAction,
-  }) : onActionPressed = onActionPressed ?? onAction;
+  })  : message = message ?? subtitle ?? '',
+        onActionPressed = onActionPressed ?? onAction;
 
   @override
   Widget build(BuildContext context) {

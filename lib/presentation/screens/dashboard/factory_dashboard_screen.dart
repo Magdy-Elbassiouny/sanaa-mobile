@@ -9,15 +9,17 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/sales_order.dart';
 import '../../providers/factory_dashboard_provider.dart';
+import '../../providers/pulse_alerts_provider.dart';
 import '../../widgets/furniflow_drawer.dart';
 import '../../widgets/status_badge.dart';
-import '../orders/create_order_screen.dart';
-import '../orders/orders_list_screen.dart';
-import '../orders/order_detail_screen.dart';
-import '../manufacturing/manufacturing_orders_screen.dart';
-import '../inventory/inventory_screen.dart';
-import '../ai_assistant/ai_insights_screen.dart';
 import '../ai_assistant/ai_chat_assistant_screen.dart';
+import '../ai_assistant/ai_insights_screen.dart';
+import '../inventory/inventory_screen.dart';
+import '../manufacturing/manufacturing_orders_screen.dart';
+import '../orders/create_order_screen.dart';
+import '../orders/order_detail_screen.dart';
+import '../orders/orders_list_screen.dart';
+import '../purchasing/purchasing_screen.dart';
 
 /// Width at which the navigation shell swaps the floating bottom bar for a rail.
 const double _shellTabletBreakpoint = 640;
@@ -38,6 +40,8 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FactoryDashboardProvider>().loadDashboardData();
+      final alertsProvider = Provider.of<PulseAlertsProvider?>(context, listen: false);
+      alertsProvider?.loadAlerts();
     });
   }
 
@@ -58,6 +62,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
   Widget build(BuildContext context) {
     final dashboard = context.watch<FactoryDashboardProvider>();
     final loc = AppLocalizations.of(context);
+    final isArabic = loc.locale.languageCode == 'ar';
     final media = MediaQuery.of(context);
     final hasBottomBar = media.size.width < _shellTabletBreakpoint;
 
@@ -155,6 +160,19 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                     dashboard: dashboard,
                     loc: loc,
                     isCompact: isCompact,
+                  ),
+                  Consumer<PulseAlertsProvider>(
+                    builder: (context, pulse, _) {
+                      if (pulse.openShortageCount == 0) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: _ShortagePulseBanner(
+                          count: pulse.openShortageCount,
+                          isArabic: isArabic,
+                          onTap: () => _push(const PurchasingScreen()),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   _MaterialSavingsBanner(
@@ -574,6 +592,68 @@ class _AttentionBanner extends StatelessWidget {
                 ),
               ),
               Icon(Icons.chevron_right_rounded, color: semantic.warning),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShortagePulseBanner extends StatelessWidget {
+  final int count;
+  final bool isArabic;
+  final VoidCallback onTap;
+
+  const _ShortagePulseBanner({
+    required this.count,
+    required this.isArabic,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = FurniFlowSemanticColors.of(context);
+
+    return Material(
+      color: semantic.errorContainer,
+      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(Icons.notification_important_rounded, color: semantic.error),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isArabic
+                          ? 'تنبيه نبض المصنع: يوجد عجز في خامات $count طلبات مؤكدة'
+                          : 'Factory Pulse: $count confirmed orders have material shortages',
+                      style: theme.textTheme.titleSmall!.copyWith(
+                        color: semantic.error,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isArabic ? 'إصدار طلب شراء فوري لتغطية العجز' : 'Create purchase request now',
+                      style: theme.textTheme.labelMedium!.copyWith(
+                        color: semantic.error,
+                        decoration: TextDecoration.underline,
+                        decorationColor: semantic.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: semantic.error),
             ],
           ),
         ),

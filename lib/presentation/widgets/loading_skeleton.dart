@@ -6,12 +6,14 @@ class LoadingSkeleton extends StatefulWidget {
   final double? width;
   final double height;
   final double borderRadius;
+  final int? cardCount;
 
   const LoadingSkeleton({
     super.key,
     this.width,
     this.height = 20,
     this.borderRadius = AppDimensions.radiusSm,
+    this.cardCount,
   });
 
   const LoadingSkeleton.line({
@@ -19,21 +21,22 @@ class LoadingSkeleton extends StatefulWidget {
     this.width = double.infinity,
     this.height = 14,
     this.borderRadius = AppDimensions.radiusSm,
-  });
+  }) : cardCount = null;
 
   const LoadingSkeleton.circle({
     super.key,
     double size = 48,
   })  : width = size,
         height = size,
-        borderRadius = size / 2;
+        borderRadius = size / 2,
+        cardCount = null;
 
   const LoadingSkeleton.card({
     super.key,
     this.width = double.infinity,
     this.height = 110,
     this.borderRadius = AppDimensions.radiusMd,
-  });
+  }) : cardCount = null;
 
   static Widget list({int count = 4, double itemHeight = 90}) {
     return ListView.separated(
@@ -74,6 +77,18 @@ class _LoadingSkeletonState extends State<LoadingSkeleton>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.cardCount != null) {
+      return Column(
+        children: List.generate(
+          widget.cardCount!,
+          (index) => const Padding(
+            padding: EdgeInsets.only(bottom: 12.0),
+            child: LoadingSkeleton.card(),
+          ),
+        ),
+      );
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final baseColor = isDark ? AppColors.darkSurface : Colors.grey.shade200;
 

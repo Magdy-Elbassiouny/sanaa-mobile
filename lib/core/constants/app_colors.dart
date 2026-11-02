@@ -15,6 +15,10 @@ class AppColors {
 
   // Common Accents
   static const Color woodPrimary = walnut700;
+  static const Color primary = woodPrimary;
+  static const Color success = statusCompleted;
+  static const Color error = statusRework;
+  static const Color warning = statusPending;
   static const Color woodDark = walnut900;
   static const Color woodLight = walnut200;
   static const Color woodPillLight = walnut200;

@@ -19,6 +19,9 @@ class FurniFlowSemanticColors extends ThemeExtension<FurniFlowSemanticColors> {
   final Color neutral;
   final Color neutralContainer;
 
+  Color get error => danger;
+  Color get errorContainer => dangerContainer;
+
   const FurniFlowSemanticColors({
     required this.success,
     required this.successContainer,

@@ -59,6 +59,38 @@ class OrderBomItem {
 
   String localizedName(bool isArabic) => isArabic ? materialNameAr : materialNameEn;
 
+  OrderBomItem copyWith({
+    String? id,
+    String? orderBomId,
+    String? materialId,
+    String? materialNameAr,
+    String? materialNameEn,
+    BomScalingType? scalingType,
+    double? baseQuantity,
+    double? scaledQuantity,
+    double? wasteFactorPercent,
+    double? finalQuantity,
+    String? unit,
+    Money? unitCost,
+    Money? lineCost,
+  }) {
+    return OrderBomItem(
+      id: id ?? this.id,
+      orderBomId: orderBomId ?? this.orderBomId,
+      materialId: materialId ?? this.materialId,
+      materialNameAr: materialNameAr ?? this.materialNameAr,
+      materialNameEn: materialNameEn ?? this.materialNameEn,
+      scalingType: scalingType ?? this.scalingType,
+      baseQuantity: baseQuantity ?? this.baseQuantity,
+      scaledQuantity: scaledQuantity ?? this.scaledQuantity,
+      wasteFactorPercent: wasteFactorPercent ?? this.wasteFactorPercent,
+      finalQuantity: finalQuantity ?? this.finalQuantity,
+      unit: unit ?? this.unit,
+      unitCost: unitCost ?? this.unitCost,
+      lineCost: lineCost ?? this.lineCost,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,

@@ -19,6 +19,10 @@ import 'package:furniflow_ai/presentation/providers/factory_dashboard_provider.d
 import 'package:furniflow_ai/presentation/providers/inventory_provider.dart';
 import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart';
 import 'package:furniflow_ai/presentation/providers/more_hub_provider.dart';
+import 'package:furniflow_ai/presentation/providers/bom_simulator_provider.dart';
+import 'package:furniflow_ai/presentation/providers/furniture_configurator_provider.dart';
+import 'package:furniflow_ai/presentation/providers/pulse_alerts_provider.dart';
+import 'package:furniflow_ai/presentation/providers/purchasing_provider.dart';
 import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
 import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
 import 'package:furniflow_ai/presentation/providers/user_role_provider.dart';
@@ -91,6 +95,18 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (_) => MoreHubProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => FurnitureConfiguratorProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => BomSimulatorProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PulseAlertsProvider(repository: repository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PurchasingProvider(repository: repository),
         ),
       ],
       child: const FurniFlowApp(),

@@ -63,6 +63,13 @@ enum UserRole {
     return this == UserRole.factoryManager;
   }
 
+  bool get canApproveBoms => this == UserRole.factoryManager;
+  bool get canApprovePurchases => this == UserRole.factoryManager;
+  bool get canManageInventory =>
+      this == UserRole.factoryManager || this == UserRole.warehouseKeeper;
+
+  String localizedName(bool isArabic) => localized(isArabic);
+
   static UserRole fromString(String val) {
     return UserRole.values.firstWhere(
       (r) => r.name.toLowerCase() == val.toLowerCase(),

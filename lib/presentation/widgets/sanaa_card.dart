@@ -4,6 +4,9 @@ import '../../core/constants/app_dimensions.dart';
 
 class SanaaCard extends StatelessWidget {
   final Widget child;
+  final String? title;
+  final String? subtitle;
+  final Widget? trailing;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
@@ -15,6 +18,9 @@ class SanaaCard extends StatelessWidget {
   const SanaaCard({
     super.key,
     required this.child,
+    this.title,
+    this.subtitle,
+    this.trailing,
     this.onTap,
     this.padding = const EdgeInsets.all(AppDimensions.paddingMd),
     this.margin = EdgeInsets.zero,
@@ -51,7 +57,49 @@ class SanaaCard extends StatelessWidget {
       ),
       child: Padding(
         padding: padding,
-        child: child,
+        child: title == null
+            ? child
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title!,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (trailing != null) ...[
+                        const SizedBox(width: 8),
+                        trailing!,
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  child,
+                ],
+              ),
       ),
     );
 
@@ -69,4 +117,3 @@ class SanaaCard extends StatelessWidget {
     return cardContent;
   }
 }
-

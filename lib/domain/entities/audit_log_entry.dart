@@ -23,6 +23,7 @@ class AuditLogEntry {
   String localizedAction(bool isArabic) {
     switch (action) {
       case 'bom_approval':
+      case 'bom_approved':
         return isArabic ? 'اعتماد مواصفات وتكلفة BOM' : 'BOM Cost & Specs Approved';
       case 'purchase_request_created':
         return isArabic ? 'إنشاء طلب شراء خامات' : 'Purchase Request Created';
@@ -32,12 +33,18 @@ class AuditLogEntry {
         return isArabic ? 'رفض أمر الشراء' : 'Purchase Order Rejected';
       case 'goods_received':
         return isArabic ? 'استلام خامات بالمخزن' : 'Raw Materials Inbound Received';
+      case 'stock_reserved':
+        return isArabic ? 'حجز خامات لأمر تشغيل' : 'Stock Reserved for Order';
+      case 'stock_released':
+        return isArabic ? 'تحرير خامات محجوزة' : 'Stock Reservation Released';
       case 'order_status_change':
         return isArabic ? 'تحديث حالة طلبية' : 'Order Status Changed';
       default:
         return action;
     }
   }
+
+  String actionDescription(bool isArabic) => localizedAction(isArabic);
 
   Map<String, dynamic> toMap() {
     return {

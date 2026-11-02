@@ -6,10 +6,17 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/entities/order_bom.dart';
+import '../../../domain/entities/order_item_specs.dart';
 import '../../../domain/entities/sales_order.dart';
 import '../../providers/sales_orders_provider.dart';
 import '../../widgets/furniflow_app_bar.dart';
+import '../../widgets/sanaa_card.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/status_chip.dart';
+import '../configurator/furniture_configurator_screen.dart';
+import '../costing/bom_simulator_screen.dart';
+import '../purchasing/purchasing_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -22,6 +29,9 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   SalesOrder? _order;
+  OrderItemSpecs? _specs;
+  OrderBom? _approvedBom;
+  Map<String, dynamic>? _materialAvailability;
   bool _isLoading = true;
 
   @override
@@ -35,18 +45,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final matches = provider.filteredOrders.where(
       (o) => o.id == widget.orderId,
     );
-    if (matches.isNotEmpty) {
-      setState(() {
-        _order = matches.first;
-        _isLoading = false;
-      });
-    } else {
+    SalesOrder? orderMatch = matches.isNotEmpty ? matches.first : null;
+    if (orderMatch == null) {
       await provider.loadOrders();
       final freshMatches = provider.filteredOrders.where(
         (o) => o.id == widget.orderId,
       );
+      orderMatch = freshMatches.isNotEmpty ? freshMatches.first : null;
+    }
+
+    final repo = provider.repository;
+    final specs = await repo.getOrderItemSpecs(widget.orderId);
+    final approvedBom = await repo.getApprovedOrderBom(widget.orderId);
+    final availability = await repo.checkMaterialAvailability(widget.orderId);
+
+    if (mounted) {
       setState(() {
-        _order = freshMatches.isNotEmpty ? freshMatches.first : null;
+        _order = orderMatch;
+        _specs = specs;
+        _approvedBom = approvedBom;
+        _materialAvailability = availability;
         _isLoading = false;
       });
     }
@@ -301,6 +319,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Custom Specifications Card
+            _buildSpecsCard(context, order, isArabic, isDark),
+            const SizedBox(height: 16),
+
+            // BOM & Costing Card
+            _buildBomCostingCard(context, order, isArabic, isDark),
+            const SizedBox(height: 16),
+
+            // Material Stock Availability & Shortage Card
+            _buildMaterialsAvailabilityCard(context, order, isArabic, isDark),
+            const SizedBox(height: 16),
+
             // Financial Summary
             _buildSection(
               title: loc.text('total_price'),
@@ -467,6 +497,266 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSpecsCard(
+    BuildContext context,
+    SalesOrder order,
+    bool isArabic,
+    bool isDark,
+  ) {
+    return SanaaCard(
+      title: isArabic ? 'مواصفات الموديل المخصصة' : 'Custom Product Specs',
+      trailing: TextButton.icon(
+        onPressed: () async {
+          final changed = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => FurnitureConfiguratorScreen(
+                orderId: order.id,
+                orderNumber: order.orderNumber,
+                productId: order.items.isNotEmpty ? order.items.first.productId : null,
+              ),
+            ),
+          );
+          if (changed == true) _loadOrder();
+        },
+        icon: const Icon(Icons.edit_note_rounded, size: 16),
+        label: Text(isArabic ? 'تخصيص' : 'Configure'),
+      ),
+      child: _specs == null
+          ? Text(
+              isArabic
+                  ? 'لم يتم تسجيل مواصفات مخصصة — اضغط "تخصيص" لتحديد الأبعاد والخامات'
+                  : 'No custom specs saved — tap "Configure" to set dimensions and timber',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _specBadge(
+                      Icons.straighten_rounded,
+                      '${_specs!.lengthCm.toStringAsFixed(0)} × ${_specs!.widthCm.toStringAsFixed(0)} × ${_specs!.heightCm.toStringAsFixed(0)} سم',
+                    ),
+                    const SizedBox(width: 8),
+                    _specBadge(
+                      Icons.square_foot_rounded,
+                      '${(_specs!.surfaceAreaCm2 / 10000.0).toStringAsFixed(2)} م²',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${isArabic ? "الخشب:" : "Wood:"} ${_specs!.woodType}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${isArabic ? "الدهان:" : "Finish:"} ${_specs!.colorFinish}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+                if (_specs!.fabric != null && _specs!.fabric!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${isArabic ? "القماش:" : "Fabric:"} ${_specs!.fabric!}',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _specBadge(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withAlpha(20),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBomCostingCard(
+    BuildContext context,
+    SalesOrder order,
+    bool isArabic,
+    bool isDark,
+  ) {
+    return SanaaCard(
+      title: isArabic ? 'مقايسة الـ BOM وحساب التكاليف' : 'BOM Costing & Pricing',
+      trailing: TextButton.icon(
+        onPressed: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BomSimulatorScreen(
+                orderId: order.id,
+                orderNumber: order.orderNumber,
+                productId: order.items.isNotEmpty ? order.items.first.productId : null,
+              ),
+            ),
+          );
+          _loadOrder();
+        },
+        icon: const Icon(Icons.calculate_outlined, size: 16),
+        label: Text(isArabic ? 'محاكي التكاليف' : 'Simulator'),
+      ),
+      child: _approvedBom == null
+          ? Text(
+              isArabic
+                  ? 'لم يتم اعتماد مقايسة BOM بعد — اضغط "محاكي التكاليف" لمحاكاة واعتماد المقايسة'
+                  : 'No approved BOM — open Simulator to test and approve costing',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            )
+          : Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.verified_rounded, size: 16, color: AppColors.success),
+                        const SizedBox(width: 6),
+                        Text(
+                          isArabic ? 'إصدار المقايسة المعتمد v${_approvedBom!.version}' : 'Approved BOM v${_approvedBom!.version}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      _approvedBom!.totalCost.format(locale: isArabic ? 'ar' : 'en'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const Divider(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isArabic ? 'سعر البيع المقترح للمصنع:' : 'Suggested Factory Price:',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    Text(
+                      _approvedBom!.suggestedPrice.format(locale: isArabic ? 'ar' : 'en'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildMaterialsAvailabilityCard(
+    BuildContext context,
+    SalesOrder order,
+    bool isArabic,
+    bool isDark,
+  ) {
+    final items = (_materialAvailability?['items'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final hasShortage = _materialAvailability?['hasShortage'] == true;
+
+    return SanaaCard(
+      title: isArabic ? 'جاهزية الخامات بالمخزن' : 'Stock Availability',
+      trailing: StatusChip(
+        label: hasShortage
+            ? (isArabic ? 'يوجد عجز' : 'Shortage')
+            : (isArabic ? 'الخامات متوفرة' : 'Available'),
+        color: hasShortage ? AppColors.error : AppColors.success,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (items.isEmpty)
+            Text(
+              isArabic
+                  ? 'لا توجد بنود خامات مرتبطة أو لم يتم إنشاء مقايسة بعد'
+                  : 'No materials required or BOM not yet generated',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            )
+          else ...[
+            ...items.map((item) {
+              final status = item['status'] as String? ?? 'available';
+              final isItemShortage = status != 'available';
+              final matName = item['material_name'] as String? ?? '';
+              final requiredQty = (item['required_quantity'] as num?)?.toDouble() ?? 0.0;
+              final available = (item['available_stock'] as num?)?.toDouble() ?? 0.0;
+              final unit = item['unit'] as String? ?? '';
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Row(
+                  children: [
+                    Icon(
+                      isItemShortage ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
+                      size: 16,
+                      color: isItemShortage ? AppColors.error : AppColors.success,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        matName,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    Text(
+                      'مطلوب: $requiredQty | متاح: $available $unit',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isItemShortage ? AppColors.error : Colors.grey,
+                        fontWeight: isItemShortage ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            if (hasShortage) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PurchasingScreen()),
+                  );
+                },
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
+                label: Text(
+                  isArabic ? 'إصدار طلب شراء لتغطية العجز' : 'Create Purchase Request',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.error,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 }

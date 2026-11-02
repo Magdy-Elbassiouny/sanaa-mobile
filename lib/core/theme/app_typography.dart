@@ -6,11 +6,9 @@ import 'package:flutter/material.dart';
 /// styles scale with the system text-size setting. Colors are intentionally
 /// omitted: [ThemeData] fills them from the active [ColorScheme].
 ///
-/// No bundled font yet: Arabic falls back to the platform's Arabic system font.
-/// To ship Cairo / IBM Plex Sans Arabic, add the TTFs under `fonts:` in
-/// pubspec.yaml and set [fontFamily].
+/// Bundled OFL Arabic font (Cairo) applied across Arabic and English locales.
 class AppTypography {
-  static const String? fontFamily = null;
+  static const String fontFamily = 'Cairo';
 
   static const TextTheme textTheme = TextTheme(
     // Page headings

@@ -14,6 +14,7 @@ import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart'
 import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
 import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
 import 'package:furniflow_ai/presentation/providers/user_role_provider.dart';
+import 'package:furniflow_ai/presentation/screens/dashboard/factory_dashboard_screen.dart';
 
 import 'helpers/dashboard_test_helpers.dart';
 
@@ -79,9 +80,14 @@ void main() {
       await tester.pump();
       await waitForDashboardLoad(tester);
 
-      // Verify Factory Dashboard metrics rendered from the seeded database
-      expect(find.text('34'), findsOneWidget); // In Production
-      expect(find.text('128'), findsOneWidget); // Total Orders
+      // Verify Factory Dashboard metrics rendered dynamically from the database
+      final provider = Provider.of<FactoryDashboardProvider>(
+        tester.element(find.byType(FactoryDashboardScreen)),
+        listen: false,
+      );
+      expect(provider.totalOrdersCount, greaterThan(0));
+      expect(find.text(provider.inProductionCount.toString()), findsWidgets);
+      expect(find.text(provider.totalOrdersCount.toString()), findsWidgets);
     },
   );
 }

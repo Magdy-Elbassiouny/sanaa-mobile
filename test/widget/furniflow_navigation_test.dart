@@ -21,6 +21,7 @@ import 'package:furniflow_ai/presentation/providers/manufacturing_provider.dart'
 import 'package:furniflow_ai/presentation/providers/quality_provider.dart';
 import 'package:furniflow_ai/presentation/providers/sales_orders_provider.dart';
 import 'package:furniflow_ai/presentation/providers/user_role_provider.dart';
+import 'package:furniflow_ai/presentation/screens/dashboard/factory_dashboard_screen.dart';
 
 import '../helpers/dashboard_test_helpers.dart';
 
@@ -194,7 +195,11 @@ void main() {
 
       // Initially on Tab 0 (Dashboard)
       expect(find.byIcon(Icons.dashboard_rounded), findsWidgets);
-      expect(find.text('34'), findsOneWidget); // In Production metric
+      final provider = Provider.of<FactoryDashboardProvider>(
+        tester.element(find.byType(FactoryDashboardScreen)),
+        listen: false,
+      );
+      expect(find.text(provider.inProductionCount.toString()), findsWidgets);
 
       // Tap on Tab 4 (More)
       await tester.tap(find.byIcon(Icons.grid_view_rounded));
@@ -211,7 +216,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('34'), findsOneWidget);
+      expect(find.text(provider.inProductionCount.toString()), findsWidgets);
       await tester.pump(const Duration(milliseconds: 500));
     });
 

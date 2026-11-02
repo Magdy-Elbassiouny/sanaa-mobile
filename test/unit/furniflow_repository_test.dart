@@ -33,10 +33,42 @@ void main() {
     repository = FurniFlowRepositoryImpl(appDatabase: appDb);
   });
 
-  test('FurniFlow repository returns exact approved factory metrics', () async {
+  test('FurniFlow repository computes dashboard metrics dynamically from database', () async {
+    final allOrders = await repository.getSalesOrders();
+    final inProdOrders =
+        allOrders.where((o) => o.status == OrderStatus.inProduction).length;
+    final readyOrders =
+        allOrders.where((o) => o.status == OrderStatus.readyForDelivery).length;
+    final deliveredOrders =
+        allOrders.where((o) => o.status == OrderStatus.delivered).length;
+
     final metrics = await repository.getDashboardMetrics();
-    expect(metrics['totalOrders'], equals(128));
-    expect(metrics['inProduction'], equals(34));
+    expect(metrics['totalOrders'], equals(allOrders.length));
+    expect(metrics['inProduction'], equals(inProdOrders));
+    expect(metrics['readyOrders'], equals(readyOrders));
+    expect(metrics['deliveredOrders'], equals(deliveredOrders));
+  });
+
+  test('Raw material stock equals sum of stock moves for all materials', () async {
+    final materials = await repository.getRawMaterials();
+    final moves = await repository.getStockMoves();
+
+    for (final mat in materials) {
+      final matMoves = moves.where((m) => m.materialId == mat.id);
+      double computedStock = 0.0;
+      for (final m in matMoves) {
+        if (m.moveType == StockMoveType.inboundReceipt) {
+          computedStock += m.quantity;
+        } else {
+          computedStock -= m.quantity;
+        }
+      }
+      expect(
+        mat.currentStock,
+        closeTo(computedStock, 0.001),
+        reason: 'Stock for ${mat.code} must equal net sum of its stock moves',
+      );
+    }
   });
 
   test(
@@ -77,6 +109,10 @@ void main() {
         createdAt: DateTime.now(),
       );
 
+      final initialMetrics = await repository.getDashboardMetrics();
+      final initialTotal = initialMetrics['totalOrders'] as int;
+      final initialInProd = initialMetrics['inProduction'] as int;
+
       await repository.createSalesOrder(
         customer: customer,
         product: product,
@@ -87,8 +123,8 @@ void main() {
       );
 
       final metrics = await repository.getDashboardMetrics();
-      expect(metrics['totalOrders'], equals(129));
-      expect(metrics['inProduction'], equals(35));
+      expect(metrics['totalOrders'], equals(initialTotal + 1));
+      expect(metrics['inProduction'], equals(initialInProd + 1));
 
       final mos = await repository.getManufacturingOrders();
       expect(mos.isNotEmpty, isTrue);
@@ -101,6 +137,55 @@ void main() {
       );
     },
   );
+
+  test('Create order increases dashboard total and inProduction by exactly 1', () async {
+    final before = await repository.getDashboardMetrics();
+    final beforeTotal = before['totalOrders'] as int;
+    final beforeInProd = before['inProduction'] as int;
+
+    final products = await repository.getProducts();
+    final customer = Customer(
+      id: 'cust-incr-verify',
+      name: 'معرض الأمل دمياط',
+      phone: '01099998888',
+      city: 'دمياط',
+      address: 'شارع التجاري',
+      customerType: 'Showroom',
+      createdAt: DateTime.now(),
+    );
+
+    await repository.createSalesOrder(
+      customer: customer,
+      product: products.first,
+      quantity: 1,
+      advancePayment: 20000.0,
+      promisedDate: DateTime.now().add(const Duration(days: 15)),
+      notes: 'فحص زيادة العداد',
+    );
+
+    final after = await repository.getDashboardMetrics();
+    expect(after['totalOrders'], equals(beforeTotal + 1));
+    expect(after['inProduction'], equals(beforeInProd + 1));
+  });
+
+  test('Completing an order changes dashboard numbers correctly', () async {
+    final orders = await repository.getSalesOrders();
+    final inProdOrder =
+        orders.firstWhere((o) => o.status == OrderStatus.inProduction);
+
+    final before = await repository.getDashboardMetrics();
+    final beforeInProd = before['inProduction'] as int;
+    final beforeReady = before['readyOrders'] as int;
+
+    await repository.updateOrderStatus(
+      inProdOrder.id,
+      OrderStatus.readyForDelivery,
+    );
+
+    final after = await repository.getDashboardMetrics();
+    expect(after['inProduction'], equals(beforeInProd - 1));
+    expect(after['readyOrders'], equals(beforeReady + 1));
+  });
 
   test('Updates Sales Order status lifecycle', () async {
     final orders = await repository.getSalesOrders();

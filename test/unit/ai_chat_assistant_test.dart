@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:furniflow_ai/core/database/app_database.dart';
 import 'package:furniflow_ai/data/repositories/furniflow_repository_impl.dart';
@@ -11,6 +12,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+
+  setUpAll(() async {
+    await initializeDateFormatting('ar', null);
+  });
 
   late AppDatabase appDb;
   late FurniFlowRepositoryImpl repository;

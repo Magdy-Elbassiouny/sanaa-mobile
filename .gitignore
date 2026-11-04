@@ -45,3 +45,30 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# VS Code (no shared settings are committed in this repo)
+.vscode/
+
+# Android local/build state
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/app/release/
+
+# Signing material — never commit
+*.jks
+*.keystore
+key.properties
+
+# Local databases & environment files
+*.db
+*.sqlite
+*.sqlite3
+.env*
+
+# iOS dependencies
+ios/Pods/
+ios/.symlinks/
+
+# Test coverage
+coverage/
